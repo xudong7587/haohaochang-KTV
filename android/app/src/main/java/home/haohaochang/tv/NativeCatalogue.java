@@ -56,6 +56,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       };
   private JSONArray rows = new JSONArray();
   private String page = "songs", artist = "", tag = "", queueKey = "";
+  private String playlistEntry = "";
   private int generation, onlinePage = 1;
   private boolean closed;
   private final Button more;
@@ -64,6 +65,8 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   private boolean randomOrder;
   private final LinearLayout query;
   private final LinearLayout results, catalogueTools;
+  private final LinearLayout playlistTools;
+  private final Button[] randomButtons = new Button[3];
   private final LinearLayout progressRow;
   private final TextView progressLabel;
   private final ProgressBar progressBar;
@@ -71,6 +74,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   private boolean exactSearch;
   private int keyboardColumns = 4;
   private int selectedPosition;
+  private int songCoverHeight;
   private final LinearLayout initialsPanel;
   private final TextView initialLabel;
   private final java.util.List<Button> initialButtons = new java.util.ArrayList<>();
@@ -140,7 +144,25 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     progressRow.setContentDescription("当前找歌进度");
     addView(progressRow, new LayoutParams(-1, dp(28)));
     progressRow.setVisibility(GONE);
-    grid = new GridView(activity);
+    songCoverHeight = dp(102);
+    grid = new GridView(activity) {
+      @Override
+      protected void onMeasure(int widthSpec, int heightSpec) {
+        int coverHeight = dp(102);
+        if (!compact && (page.equals("songs") || page.equals("my-playlist"))
+            && MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY) {
+          int viewport = MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom();
+          int rowHeight = (viewport - getVerticalSpacing()) / 2;
+          int captionHeight = dp(5) + dp(7) + dp(30) + dp(22) + dp(22);
+          coverHeight = Math.max(dp(48), Math.min(coverHeight, rowHeight - captionHeight));
+        }
+        if (coverHeight != songCoverHeight) {
+          songCoverHeight = coverHeight;
+          adapter.notifyDataSetChanged();
+        }
+        super.onMeasure(widthSpec, heightSpec);
+      }
+    };
     grid.setId(View.generateViewId());
     grid.setFocusable(true);
     grid.setFocusableInTouchMode(true);
@@ -215,6 +237,19 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     catalogueTools.addView(exact, new LayoutParams(0, -1, 1));
     catalogueTools.addView(sort, new LayoutParams(0, -1, 1));
     initialsPanel.addView(catalogueTools, new LayoutParams(-1, dp(38)));
+    playlistTools = new LinearLayout(activity);
+    playlistTools.setOrientation(VERTICAL);
+    for (int i = 0; i < randomButtons.length; i++) {
+      int count = (i + 1) * 10;
+      String label = "随机点 " + count + " 首";
+      Button button = TvStyle.button(activity, label, label, () -> enqueueRandom(count));
+      TvStyle.subtle(button);
+      button.setTextSize(12);
+      randomButtons[i] = button;
+      playlistTools.addView(button, new LayoutParams(-1, dp(42)));
+    }
+    results.addView(playlistTools, new LayoutParams(dp(150), -1));
+    playlistTools.setVisibility(GONE);
     results.addView(grid, new LayoutParams(0, -1, 1));
     empty = TvStyle.text(activity, "正在读取…", 16, TvStyle.MUTED);
     empty.setGravity(Gravity.CENTER);
@@ -312,31 +347,37 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   private void focusSearch() {
     if (query.isShown()) search.requestFocusFromTouch();
     else if (exact.isShown()) exact.requestFocusFromTouch();
+    else if (playlistTools.isShown()) randomButtons[0].requestFocusFromTouch();
   }
 
   private void focusCard(int position) {
     selectedPosition = Math.max(0, Math.min(rows.length() - 1, position));
     if (!grid.hasFocus()) grid.requestFocusFromTouch();
     int first = grid.getFirstVisiblePosition();
-    int child = selectedPosition - first;
-    View visible = child >= 0 && child < grid.getChildCount() ? grid.getChildAt(child) : null;
-    boolean scrolled = false;
+    int columns = Math.max(1, grid.getNumColumns());
+    View anchor = grid.getChildAt(0);
+    if (anchor == null) {
+      grid.setSelection(selectedPosition);
+      grid.post(this::highlightCards);
+      return;
+    }
+    View target = grid.getChildAt(selectedPosition - first);
+    // All cards within a grid use the same height. Use the first attached row
+    // to locate a target that has not been laid out yet.
+    int rowOffset = selectedPosition / columns - first / columns;
+    int targetTop = target != null ? target.getTop()
+        : anchor.getTop() + rowOffset * (anchor.getHeight() + grid.getVerticalSpacing());
+    int targetBottom = targetTop + (target != null ? target.getHeight() : anchor.getHeight());
     // The grid draws into its padding (clipToPadding=false). A card is fully
     // visible until it crosses the actual viewport edge, including that area.
-    if (visible == null || visible.getTop() < 0
-        || visible.getBottom() > grid.getHeight()) {
-      if (grid.getChildCount() > 0) {
-        int direction = selectedPosition < first || visible != null && visible.getTop() < 0 ? -1 : 1;
-        int columns = Math.max(1, grid.getNumColumns());
-        int rowHeight = grid.getChildCount() > columns
-            ? grid.getChildAt(columns).getTop() - grid.getChildAt(0).getTop() : 0;
-        if (rowHeight > 0) grid.scrollListBy(direction * rowHeight);
-        else grid.setSelection(selectedPosition);
-      } else grid.setSelection(selectedPosition);
-      scrolled = true;
+    int delta = targetTop < 0 ? targetTop : Math.max(0, targetBottom - grid.getHeight());
+    if (delta != 0) {
+      int scrollLimit = grid.getHeight() - grid.getPaddingTop() - grid.getPaddingBottom() - 1;
+      if (Math.abs(delta) > scrollLimit) grid.setSelection(selectedPosition);
+      else grid.scrollListBy(delta);
+      grid.post(this::highlightCards);
     }
     highlightCards();
-    if (scrolled) grid.post(this::highlightCards);
   }
 
   private void highlightCards() {
@@ -353,6 +394,19 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
 
   /** GridView scrolling and selection are explicit even when the TV starts in touch mode. */
   boolean move(int key) {
+    if (playlistTools.hasFocus()) {
+      boolean horizontal = playlistTools.getOrientation() == HORIZONTAL;
+      int previous = horizontal ? KeyEvent.KEYCODE_DPAD_LEFT : KeyEvent.KEYCODE_DPAD_UP;
+      int next = horizontal ? KeyEvent.KEYCODE_DPAD_RIGHT : KeyEvent.KEYCODE_DPAD_DOWN;
+      int enter = horizontal ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_RIGHT;
+      int index = java.util.Arrays.asList(randomButtons).indexOf(findFocus());
+      if (key == previous && index > 0) randomButtons[index - 1].requestFocusFromTouch();
+      else if (key == next && index + 1 < randomButtons.length)
+        randomButtons[index + 1].requestFocusFromTouch();
+      else if (key == enter && rows.length() > 0) focusGrid();
+      else return horizontal && key == next;
+      return true;
+    }
     if (catalogueTools.hasFocus()) {
       if (key == KeyEvent.KEYCODE_DPAD_UP) initialButtons.get(initialButtons.size() - 1).requestFocusFromTouch();
       else if (key == KeyEvent.KEYCODE_DPAD_DOWN) { focusGrid(); return rows.length() > 0; }
@@ -392,6 +446,10 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       int columns = Math.max(1, grid.getNumColumns());
       if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
         if (position % columns == 0) {
+          if (playlistTools.isShown() && playlistTools.getOrientation() == VERTICAL) {
+            randomButtons[0].requestFocusFromTouch();
+            return true;
+          }
           if (initialsPanel.isShown()) {
             initialButtons.get(keyboardColumns - 1).requestFocusFromTouch();
             return true;
@@ -439,11 +497,13 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   }
 
   private void load() {
+    boolean playlist = page.equals("my-playlist");
     sort.setVisibility(page.equals("songs") || !artist.isEmpty() ? VISIBLE : GONE);
     sort.setContentDescription("切换歌名排序或随机");
     sort.setSelected(randomOrder);
     initialsPanel.setVisibility(getWidth() >= dp(540) && (page.equals("songs") || page.equals("artists")) ? VISIBLE : GONE);
-    query.setVisibility(page.equals("queue") || ((page.equals("songs") || page.equals("artists")) && !exactSearch) ? GONE : VISIBLE);
+    playlistTools.setVisibility(playlist ? VISIBLE : GONE);
+    query.setVisibility(playlist || page.equals("queue") || ((page.equals("songs") || page.equals("artists")) && !exactSearch) ? GONE : VISIBLE);
     initialLabel.setText(initialQuery.isEmpty() ? "拼音首字母" : initialQuery);
     int request = ++generation;
     selectedPosition = 0;
@@ -463,7 +523,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
                         ? "分类歌单"
                         : page.equals("queue")
                             ? "已点歌曲"
-                            : page.equals("online") ? "在线找歌" : "歌名点歌");
+                            : playlist ? "我的歌单" : page.equals("online") ? "在线找歌" : "歌名点歌");
     description.setText(
         page.equals("artists")
             ? "从喜欢的歌手，找到想唱的那一首。"
@@ -471,8 +531,14 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
                 ? "今晚的歌单，按你的顺序唱。"
                 : page.equals("online")
                     ? "找一首喜欢的歌，交给歌房准备。"
-                    : page.equals("playlists") ? "换一种心情，发现下一首。" : "一首熟悉的旋律，一屋子喜欢的人。");
+                    : playlist
+                        ? "本歌房唱完的歌曲，按演唱次数排列。"
+                        : page.equals("playlists") ? "换一种心情，发现下一首。" : "一首熟悉的旋律，一屋子喜欢的人。");
     search.setHint(page.equals("online") ? "输入歌名，搜索在线资源" : "歌名 / 歌手 / 拼音首字母");
+    if (playlist) {
+      readPlaylist(request);
+      return;
+    }
     if (page.equals("queue")) {
       session.read(
           "/api/state",
@@ -540,8 +606,12 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   }
 
   void queue(JSONObject state) {
-    if (!page.equals("queue")) return;
     JSONArray queue = state.optJSONArray("queue");
+    JSONObject first = queue == null ? null : queue.optJSONObject(0);
+    String entry = first == null ? "" : first.optString("id");
+    if (page.equals("my-playlist") && !entry.equals(playlistEntry)) readPlaylist(++generation);
+    playlistEntry = entry;
+    if (!page.equals("queue")) return;
     if (queue == null) queue = new JSONArray();
     String key = queue.toString();
     if (!key.equals(queueKey)) {
@@ -555,7 +625,51 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     rows = value;
     adapter.notifyDataSetChanged();
     if (focused && rows.length() > 0) focusCard(selectedPosition);
-    empty.setText(rows.length() == 0 ? "暂无歌曲，可在 NAS 管理端导入或整理。" : "");
+    empty.setText(
+        rows.length() > 0
+            ? ""
+            : page.equals("my-playlist")
+                ? "点一首歌完整唱完，它就会出现在这里。"
+                : "暂无歌曲，可在 NAS 管理端导入或整理。");
+  }
+
+  private void readPlaylist(int request) {
+    session.read("/api/playlist", value -> {
+      if (request != generation || !(value instanceof JSONArray)) return;
+      JSONArray result = (JSONArray) value;
+      if (result.toString().equals(rows.toString()) && rows.length() > 0) return;
+      JSONObject selected = rows.optJSONObject(selectedPosition);
+      if (selected != null) {
+        String id = selected.optString("id");
+        for (int i = 0; i < result.length(); i++) {
+          if (id.equals(result.optJSONObject(i).optString("id"))) {
+            selectedPosition = i;
+            break;
+          }
+        }
+      }
+      setRows(result);
+    });
+  }
+
+  private void enqueueRandom(int count) {
+    if (rows.length() == 0) {
+      android.widget.Toast.makeText(activity, "歌单还没有歌曲", android.widget.Toast.LENGTH_SHORT)
+          .show();
+      return;
+    }
+    session.command(
+        "/api/queue/random",
+        "POST",
+        RoomApi.object("count", count, "name", "电视点歌"),
+        value -> {
+          int added = ((JSONObject) value).optInt("added");
+          android.widget.Toast.makeText(
+                  activity,
+                  added > 0 ? "已随机加入 " + added + " 首歌曲" : "没有可加入的歌曲",
+                  android.widget.Toast.LENGTH_SHORT)
+              .show();
+        });
   }
 
   private void select(JSONObject row) {
@@ -737,10 +851,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
         title.setDuplicateParentStateEnabled(true);
         detail.setDuplicateParentStateEnabled(true);
         action.setDuplicateParentStateEnabled(true);
-        title.setTextColor(TvStyle.INK);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        detail.setTextColor(TvStyle.MUTED);
-        action.setTextColor(TvStyle.ACCENT);
       } else {
         card = (LinearLayout) convert;
         Object[] views = (Object[]) card.getTag();
@@ -755,7 +866,6 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       title.setPadding(dp(5), dp(compact ? 4 : 8), dp(5), 0);
       title.setLayoutParams(new LayoutParams(-1, dp(compact ? 24 : 30)));
       detail.setLayoutParams(new LayoutParams(-1, dp(compact ? 18 : 22)));
-      detail.setTextColor(TvStyle.MUTED);
       action.setVisibility(compact ? GONE : VISIBLE);
       card.setActivated(grid.hasFocus() && position == selectedPosition);
       boolean artistCard = page.equals("artists") && artist.isEmpty();
@@ -766,7 +876,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       LayoutParams imageParams =
           new LayoutParams(-1,
               compact
-                  ? Math.max(dp(68), Math.min(dp(112), (grid.getColumnWidth() - dp(8)) * 9 / 16)) : dp(102));
+                  ? Math.max(dp(68), Math.min(dp(112), (grid.getColumnWidth() - dp(8)) * 9 / 16)) : songCoverHeight);
       imageParams.gravity = Gravity.CENTER_HORIZONTAL;
       imageParams.topMargin = 0;
       imageParams.bottomMargin = 0;
@@ -784,7 +894,8 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
                   ? "按此分类点歌"
                   : page.equals("queue")
                       ? (position == 0 ? "正在播放 · " : "待唱 · ") + row.optString("artist")
-                      : row.optString("artist", row.optString("author", "")));
+                      : row.optString("artist", row.optString("author", ""))
+                          + (page.equals("my-playlist") ? " · 唱过 " + row.optInt("plays") + " 次" : ""));
       card.setContentDescription(title.getText() + "，" + detail.getText());
       bindImage(image, row, artistCard);
       return card;
@@ -912,7 +1023,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     setPadding(dp(compact ? 10 : 24), dp(compact ? 8 : 16), dp(compact ? 10 : 20), dp(compact ? 4 : 12));
     breadcrumb.setVisibility(compact || page.equals("online") ? GONE : VISIBLE);
     description.setVisibility(compact || page.equals("online") ? GONE : VISIBLE);
-    heading.setVisibility(page.equals("online") || (compact && artist.isEmpty() && tag.isEmpty()) ? GONE : VISIBLE);
+    heading.setVisibility(page.equals("online") || (compact && artist.isEmpty() && tag.isEmpty() && !page.equals("my-playlist")) ? GONE : VISIBLE);
     heading.setTextSize(compact ? 14 : 22);
     heading.getLayoutParams().height = dp(compact ? 28 : 34);
     boolean portrait = compact && MeasureSpec.getSize(widthSpec) < MeasureSpec.getSize(heightSpec);
@@ -921,6 +1032,18 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     results.setOrientation(portrait ? VERTICAL : HORIZONTAL);
     initialsPanel.setLayoutParams(new LayoutParams(portrait ? -1 : dp(compact ? 112 : 150), portrait ? dp(186) : -1));
     initialsPanel.setPadding(0, 0, portrait ? 0 : dp(8), 0);
+    if (playlistTools.getVisibility() == VISIBLE) {
+      int orientation = portrait ? HORIZONTAL : VERTICAL;
+      if (playlistTools.getOrientation() != orientation) {
+        playlistTools.setOrientation(orientation);
+        for (Button button : randomButtons)
+          button.setLayoutParams(
+              portrait ? new LayoutParams(0, -1, 1) : new LayoutParams(-1, dp(42)));
+      }
+      playlistTools.setLayoutParams(
+          new LayoutParams(portrait ? -1 : dp(compact ? 112 : 150), portrait ? dp(42) : -1));
+      playlistTools.setPadding(0, 0, portrait ? 0 : dp(8), 0);
+    }
     grid.setLayoutParams(portrait ? new LayoutParams(-1, 0, 1) : new LayoutParams(0, -1, 1));
     int columns = portrait ? 7 : 4;
     if (columns != keyboardColumns) {

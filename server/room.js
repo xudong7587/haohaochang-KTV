@@ -9,17 +9,21 @@ import path from "node:path";
 import { canEnqueue } from "./resource-manifest.js";
 import { inspectPackage } from "./resource-health.js";
 import { fail, clean } from "./http-utils.js";
+import { createSungPlaylist } from "./sung-playlist.js";
+const queueLimit = 100;
 function createScopedRoom({
   app,
   member,
   store,
   cache,
   emit,
+  onLeaseChange,
   addJob,
   roomId,
   rooms,
 }) {
   const { db } = store;
+  const playlist = createSungPlaylist(store, roomId, cache);
   const scopedKey = (key) =>
     roomId !== LEGACY_ROOM &&
     (key === "playback" ||
@@ -104,35 +108,56 @@ function createScopedRoom({
     set("playback", { ...old, ...patch, revision: old.revision + 1 });
     emit();
   };
-  function enqueue(id, name) {
-    const song = db.prepare("SELECT * FROM songs WHERE id=?").get(id);
-    if (!canEnqueue(store, song, cache))
-      throw fail(409, "歌曲尚未就绪，请先在后台准备播放");
-    if (queued(id)) return;
-    if (snapshot().queue.length >= 100) throw fail(409, "已点列表已满");
+  function insertQueue(songIds, name, wasEmpty) {
+    if (!songIds.length) return;
     const position = db
       .prepare("SELECT COALESCE(MAX(position),0)+1 AS p FROM queue")
       .get().p;
-    const entryId = randomUUID();
+    const insert = db.prepare("INSERT INTO queue VALUES (?,?,?,?)");
+    const assignRoom = db.prepare("INSERT INTO queue_rooms VALUES (?,?)");
     db.exec("BEGIN");
     try {
-      db.prepare("INSERT INTO queue VALUES (?,?,?,?)").run(
-        entryId,
-        id,
-        name,
-        position,
-      );
-      if (roomId !== LEGACY_ROOM)
-        db.prepare("INSERT INTO queue_rooms VALUES (?,?)").run(entryId, roomId);
+      songIds.forEach((id, index) => {
+        const entryId = randomUUID();
+        insert.run(entryId, id, name, position + index);
+        if (roomId !== LEGACY_ROOM) assignRoom.run(entryId, roomId);
+      });
       db.exec("COMMIT");
     } catch (error) {
       db.exec("ROLLBACK");
       throw error;
     }
-    if (snapshot().queue.length === 1) revise({ paused: false, vocal: false });
+    if (wasEmpty) revise({ paused: false, vocal: false });
     else emit();
   }
+  function enqueue(id, name) {
+    const song = db.prepare("SELECT * FROM songs WHERE id=?").get(id);
+    if (!canEnqueue(store, song, cache))
+      throw fail(409, "歌曲尚未就绪，请先在后台准备播放");
+    if (queued(id)) return;
+    const { queue } = snapshot();
+    if (queue.length >= queueLimit) throw fail(409, "已点列表已满");
+    insertQueue([id], name, !queue.length);
+  }
   app.get("/api/state", member, (req, res) => res.json(snapshot()));
+  app.get("/api/playlist", member, (_req, res) =>
+    res.set("Cache-Control", "no-store").json(playlist.list()),
+  );
+  app.post("/api/queue/random", member, (req, res) => {
+    const count = req.body?.count;
+    if (![10, 20, 30].includes(count))
+      throw fail(400, "请选择随机点 10 首、20 首或 30 首");
+    const { queue } = snapshot();
+    if (queue.length >= queueLimit) throw fail(409, "已点列表已满");
+    const songIds = playlist
+      .random(
+        Math.min(count, queueLimit - queue.length),
+        new Set(queue.map((entry) => entry.song_id)),
+      )
+      .map((song) => song.id);
+    insertQueue(songIds, clean(req.body.name, 24) || "家人", !queue.length);
+    res.json({ ...snapshot(), added: songIds.length });
+  });
   app.post("/api/queue", member, async (req, res) => {
     const id = clean(req.body.songId),
       name = clean(req.body.name, 24) || "家人";
@@ -269,7 +294,9 @@ function createScopedRoom({
       id,
       type: req.body.type,
       claim: req.body.claim,
+      micKey: req.body.micKey,
     });
+    if (result.changed) onLeaseChange?.(roomId);
     if (result.freshClaim) {
       if (snapshot().queue.length && get("playback").paused)
         revise({ paused: false });
@@ -288,7 +315,15 @@ function createScopedRoom({
     }
     const current = snapshot().queue[0];
     if (current?.id === req.body.entryId) {
-      db.prepare("DELETE FROM queue WHERE id=?").run(current.id);
+      db.exec("BEGIN");
+      try {
+        playlist.record(current.song_id);
+        db.prepare("DELETE FROM queue WHERE id=?").run(current.id);
+        db.exec("COMMIT");
+      } catch (error) {
+        db.exec("ROLLBACK");
+        throw error;
+      }
       revise({ paused: false, vocal: false });
     }
     res.json(snapshot());
@@ -338,6 +373,8 @@ function createScopedRoom({
   return {
     snapshot,
     enqueue,
+    player: playerLease.snapshot,
+    ownsMicrophone: playerLease.ownsMicrophone,
     revoke: () => {
       playerLease.revoke();
       emit();
@@ -366,7 +403,7 @@ export function createRoom(options) {
   }
   options.app.use((req, res, next) => {
     if (
-      !/^\/api\/(state|queue|control|reactions|player\/(heartbeat|ended))(\/|$)/.test(
+      !/^\/api\/(state|queue|playlist|control|reactions|player\/(heartbeat|ended))(\/|$)/.test(
         req.path,
       )
     )
@@ -378,6 +415,9 @@ export function createRoom(options) {
   return {
     snapshot: (roomId) => scope(roomId).snapshot(),
     enqueue: (id, name, roomId) => scope(roomId).enqueue(id, name),
+    player: (roomId) => scopes.get(roomId)?.player(),
+    ownsMicrophone: (roomId, id, key) =>
+      scopes.get(roomId)?.ownsMicrophone(id, key),
     isPlaying: (id) => [...scopes.values()].some((room) => room.isPlaying(id)),
     revokePlayers: () => {
       for (const room of scopes.values()) room.revoke();

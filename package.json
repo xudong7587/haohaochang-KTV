@@ -1,6 +1,6 @@
 {
   "name": "living-room-ktv",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -21,7 +21,8 @@
     "pinyin-pro": "^3.26.0",
     "qrcode": "^1.5.4",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@vitejs/plugin-legacy": "^6.1.1",

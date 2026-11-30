@@ -1,0 +1,61 @@
+.mobile .header-right .mobile-microphone {
+  min-height: 36px;
+  padding: 5px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .mobile .header-right {
+    gap: 8px;
+  }
+}
+
+.mobile-microphone[aria-pressed="true"],
+.microphone-receiver[aria-pressed="true"] {
+  border-color: currentColor;
+}
+
+.microphone-panel p {
+  margin-bottom: 12px;
+}
+
+.microphone-panel output {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.microphone-wechat {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.microphone-wechat input {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.video-stage > .microphone-receiver {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  min-height: 34px;
+  padding: 5px 9px;
+  color: #fff;
+  background: #252031e8;
+  border-color: #ffffff44;
+  font-size: 12px;
+}
+
+.video-stage > .microphone-receiver + [role="status"] {
+  margin-top: 36px;
+}
+
+.controls-hidden .microphone-receiver:not(:focus) {
+  visibility: hidden;
+}

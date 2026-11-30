@@ -16,14 +16,19 @@ export function focusable(root) {
 // Prefer the same row/column before considering diagonal neighbours. A large
 // hero or a missing cover must never pull focus past the next row of songs.
 export function nextInDirection(active, items, key) {
-  const a = active.getBoundingClientRect();
+  const activeCard = active.closest(".song-search-grid .song-poster-card");
+  const a = (activeCard || active).getBoundingClientRect();
   const horizontal = key === "ArrowLeft" || key === "ArrowRight";
   const forward = key === "ArrowRight" || key === "ArrowDown" ? 1 : -1;
   let best,
     score = Infinity;
   for (const item of items) {
     if (item === active) continue;
-    const b = item.getBoundingClientRect();
+    // The card and its 点歌 button enqueue the same song. Treat the card as
+    // one directional stop while keeping both controls usable by pointer.
+    const card = item.closest(".song-search-grid .song-poster-card");
+    if (card && card === activeCard) continue;
+    const b = (card || item).getBoundingClientRect();
     const dx = b.left + b.width / 2 - a.left - a.width / 2;
     const dy = b.top + b.height / 2 - a.top - a.height / 2;
     const main = (horizontal ? dx : dy) * forward;
@@ -46,16 +51,14 @@ export function revealFocusedCard(target) {
   const card = target.closest(".song-poster-card,.artist-card") || target;
   const scroller = target.closest("main");
   if (!scroller || scroller.scrollHeight <= scroller.clientHeight) {
-    card.scrollIntoView({ block: "nearest" });
+    card.scrollIntoView({ block: "nearest", inline: "nearest" });
     return;
   }
-  const visible = scroller.getBoundingClientRect();
+  const top = scroller.getBoundingClientRect().top + scroller.clientTop;
+  const bottom = top + scroller.clientHeight;
   const bounds = card.getBoundingClientRect();
-  const margin = 8;
-  if (bounds.bottom > visible.bottom - margin)
-    scroller.scrollTop += bounds.bottom - visible.bottom + margin;
-  else if (bounds.top < visible.top + margin)
-    scroller.scrollTop += bounds.top - visible.top - margin;
+  if (bounds.top < top) scroller.scrollTop += bounds.top - top;
+  else if (bounds.bottom > bottom) scroller.scrollTop += bounds.bottom - bottom;
 }
 
 export function useTvNavigation({

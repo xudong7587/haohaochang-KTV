@@ -131,9 +131,15 @@ final class TvStyle {
   }
 
   static void icon(Button button, String name) {
+    if (button instanceof TouchButton) ((TouchButton) button).sideIcon = name;
     TvIcon icon = new TvIcon(button.getContext(), name, ink(), 19);
     button.setCompoundDrawablesRelative(icon, null, null, null);
     button.setCompoundDrawablePadding(dp(button.getContext(), 7));
+  }
+
+  static void restoreSideIcon(Button button) {
+    if (button instanceof TouchButton && ((TouchButton) button).sideIcon != null)
+      icon(button, ((TouchButton) button).sideIcon);
   }
 
   static void phoneTab(Button button) {
@@ -172,6 +178,7 @@ final class TvStyle {
 
   /** Direct touch gets a short response; D-pad navigation remains immediate. */
   private static final class TouchButton extends Button {
+    String sideIcon;
     TouchButton(Context context) { super(context); }
 
     @Override public boolean onTouchEvent(android.view.MotionEvent event) {

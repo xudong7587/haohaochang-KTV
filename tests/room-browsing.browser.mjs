@@ -89,7 +89,15 @@ try {
       mode: "original",
     },
   ];
+  const focusSongs = Array.from({ length: 30 }, (_, index) => ({
+    id: `focus-song-${index}`,
+    title: `Focus test ${index}`,
+    artist: "测试歌手",
+    status: "ready",
+    mode: "original",
+  }));
   let queued = [];
+  const randomRequests = [];
   await page.route("**/api/**", (route) => {
     const req = route.request(),
       url = new URL(req.url()),
@@ -110,7 +118,7 @@ try {
     if (path === "/api/state")
       data = { queue: [], pending: [], playback: { paused: true } };
     if (path === "/api/songs")
-      data = songs.filter((s) =>
+      data = [...songs, ...focusSongs].filter((s) =>
         matchesInitials(s.title, url.searchParams.get("initials")),
       );
     if (path === "/api/artists")
@@ -123,6 +131,11 @@ try {
     if (path === "/api/queue") {
       queued.push(req.postDataJSON().songId);
       data = { queue: [], pending: [], playback: { paused: true } };
+    }
+    if (path === "/api/playlist") data = [{ ...songs[0], plays: 2 }];
+    if (path === "/api/queue/random") {
+      randomRequests.push(req.postDataJSON().count);
+      data = { added: 1 };
     }
     if (path === "/api/artist-profile")
       data = { id: "zhou", artist: "周杰伦", count: 2, songs };
@@ -181,6 +194,13 @@ try {
     .getByRole("button", { name: "选择歌曲 青花瓷", exact: true })
     .click();
   assert.deepEqual(queued, ["qing"]);
+  await page.getByRole("button", { name: "我的歌单", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "首字母 Q" }).count(), 0);
+  await page.getByRole("button", { name: "选择歌曲 青花瓷" }).click();
+  assert.deepEqual(queued, ["qing", "qing"]);
+  for (const count of [10, 20, 30])
+    await page.getByRole("button", { name: `随机点 ${count} 首` }).click();
+  assert.deepEqual(randomRequests, [10, 20, 30]);
   await page.getByRole("button", { name: "歌星点歌", exact: true }).click();
   await page.getByRole("button", { name: "首字母 Z", exact: true }).click();
   await page.waitForFunction(
@@ -203,15 +223,51 @@ try {
   });
   await page.locator(".artist-card").click();
   await page.locator(".artist-library-wall").waitFor();
+  await checkRoomFocus(page);
   assert.equal(
     await page.getByRole("button", { name: "热更新", exact: true }).count(),
     0,
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Room browsing: initials filter, direct enqueue, artist detail, static lyric preview, save and unchanged mobile input layout passed",
+    "Room browsing: initials filter, direct enqueue, minimal focus scrolling, artist detail, static lyric preview, save and mobile input layout passed",
   );
 } finally {
   await browser.close();
   await server.close();
+}
+
+async function checkRoomFocus(page) {
+  await page.getByRole("button", { name: "歌名点歌", exact: true }).click();
+  const cards = page.locator(".song-search-grid .song-poster-card");
+  await cards.nth(30).waitFor();
+  const rows = await cards.evaluateAll((items) => {
+    const positions = [...new Set(items.map((card) => card.offsetTop))];
+    const indices = positions.slice(0, 3).map((top) =>
+      items.findIndex((card) => card.offsetTop === top),
+    );
+    const secondBottom = items[indices[1]].getBoundingClientRect().bottom;
+    const main = items[0].closest("main");
+    // Clip the third row, with the complete second row just inside the viewport.
+    main.style.bottom = `${innerHeight - Math.ceil(secondBottom) - 2}px`;
+    main.scrollTop = 0;
+    return indices;
+  });
+  const scroll = () => page.locator("main").evaluate((main) => main.scrollTop);
+  await cards.nth(rows[0]).locator("button").first().focus();
+  assert.equal(await scroll(), 0);
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await cards.nth(rows[1]).locator(":focus").count(), 1);
+  assert.equal(await scroll(), 0, "A complete second row stays in place");
+  const clipped = await cards.nth(rows[2]).evaluate((card) => {
+    const main = card.closest("main");
+    return card.getBoundingClientRect().bottom - main.getBoundingClientRect().bottom;
+  });
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await cards.nth(rows[2]).locator(":focus").count(), 1);
+  assert.ok(clipped > 0 && Math.abs(await scroll() - clipped) <= 1,
+    "The third row scrolls only as far as necessary");
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await cards.nth(rows[1]).locator(":focus").count(), 1);
+  assert.ok(Math.abs(await scroll() - clipped) <= 1);
 }

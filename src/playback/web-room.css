@@ -122,7 +122,6 @@
     font-size: 11px;
     margin-top: 6px;
   }
-  .web-room .scan-card > span,
   .web-room .sidebar-bottom > .fine {
     display: none;
   }
@@ -409,9 +408,6 @@
   .web-room .fullscreen-join img {
     width: 108px;
     height: 108px;
-  }
-  .web-room .fullscreen-join > span {
-    display: none;
   }
   .web-room .fullscreen-queue {
     background: #221d2dd9;

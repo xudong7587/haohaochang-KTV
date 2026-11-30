@@ -6,5 +6,5 @@ export default defineConfig({
     react(),
     legacy({ targets: ["Chrome >= 53"], modernPolyfills: true }),
   ],
-  server: { proxy: { "/api": "http://127.0.0.1:3210" } },
+  server: { proxy: { "/api": { target: "http://127.0.0.1:3210", ws: true } } },
 });

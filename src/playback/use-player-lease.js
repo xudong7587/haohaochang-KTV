@@ -5,6 +5,14 @@ export function usePlayerLease({ request, token, type = "web", activePlayer }) {
     () =>
       `player-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
   );
+  const [micKey] = useState(() =>
+    globalThis.crypto?.getRandomValues
+      ? Array.from(
+          globalThis.crypto.getRandomValues(new Uint8Array(16)),
+          (byte) => byte.toString(16).padStart(2, "0"),
+        ).join("")
+      : undefined,
+  );
   const revoked = useRef(false),
     owned = useRef(false);
   const activeOwner = useRef(activePlayer);
@@ -31,7 +39,7 @@ export function usePlayerLease({ request, token, type = "web", activePlayer }) {
         const result = await Promise.race([
           latestRequest.current(
             "/player/heartbeat",
-            { id: playerId, type, claim: claiming },
+            { id: playerId, type, claim: claiming, micKey },
             "POST",
           ),
           new Promise((_, reject) => {
@@ -102,5 +110,5 @@ export function usePlayerLease({ request, token, type = "web", activePlayer }) {
       );
     }
   }, [activePlayer?.id, activePlayer?.revision]);
-  return { playerId: playerId, lease, leaseError };
+  return { playerId, lease, leaseError, micKey };
 }

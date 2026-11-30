@@ -41,12 +41,13 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
   private final Actions actions;
   private final SharedPreferences preferences;
   private final RoomSession session;
+  private final NativeMicrophone microphone;
   private final NativePlayback player;
   private final NativeLyricsView lyrics;
   private final FrameLayout stage, footer;
   private final LinearLayout sidebar, controls, leftAdjust, rightAdjust, nowPlaying, lyricInfo;
   private final Map<String, Button> navigation = new LinkedHashMap<>();
-  private final TextView subtitle, roomBadge;
+  private final TextView subtitle, roomBadge, navCaption;
   private int layoutWidth, layoutHeight;
   private final NativeCatalogue catalogue;
   private final NativeRoomOverlay overlay;
@@ -100,6 +101,7 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
     setFocusable(false);
     session = new RoomSession(api, this);
+    microphone = connect ? new NativeMicrophone(activity, api, session.playerId, session.micKey) : null;
     session.deviceType = (getResources().getConfiguration().uiMode
         & android.content.res.Configuration.UI_MODE_TYPE_MASK)
         == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ? "tv" : "web";
@@ -163,13 +165,14 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     roomBadge.setLineSpacing(dp(5), 1);
     roomBadge.setBackground(TvStyle.surface(activity, 0xff2b2339, 0xff211b2b, 9, 0x14e5d2ff));
     sidebar.addView(roomBadge, new LinearLayout.LayoutParams(-1, dp(32)));
-    TextView label = TvStyle.text(activity, "发现你的下一首", 9, TvStyle.MUTED);
-    label.setGravity(Gravity.CENTER_VERTICAL);
-    label.setPadding(dp(6), 0, 0, 0);
-    sidebar.addView(label, new LinearLayout.LayoutParams(-1, dp(22)));
+    navCaption = TvStyle.text(activity, "发现你的下一首", 9, TvStyle.MUTED);
+    navCaption.setGravity(Gravity.CENTER_VERTICAL);
+    navCaption.setPadding(dp(6), 0, 0, 0);
+    sidebar.addView(navCaption, new LinearLayout.LayoutParams(-1, dp(22)));
     nav("音乐现场", "stage");
     nav("歌名点歌", "songs");
     nav("歌星点歌", "artists");
+    nav("我的歌单", "my-playlist");
 
     queueButton = nav("已点歌曲", "queue");
     nav("在线找歌", "online");
@@ -354,18 +357,20 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     fullscreen.setLayoutParams(new LinearLayout.LayoutParams(dp(44), -1));
     sidebar.setOrientation(LinearLayout.VERTICAL);
     sidebar.setPadding(dp(12), dp(12), dp(12), dp(10));
+    boolean shortSidebar = layoutHeight > 0 && layoutHeight < dp(580);
     for (int i = 0; i < sidebar.getChildCount(); i++) {
       View child = sidebar.getChildAt(i);
-      child.setVisibility(VISIBLE);
+      child.setVisibility(shortSidebar && child == navCaption ? GONE : VISIBLE);
       if (child instanceof Button) {
         Button button = (Button) child;
         button.setBackground(TvStyle.focus(activity));
         button.setTextColor(TvStyle.ink());
+        TvStyle.restoreSideIcon(button);
         button.setTextSize(12);
         button.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         button.setPadding(dp(9), 0, dp(6), 0);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(34));
-        p.bottomMargin = dp(5);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(shortSidebar && button != settings ? 27 : 34));
+        p.bottomMargin = dp(shortSidebar ? 2 : 5);
         if (button == settings) p.topMargin = dp(12);
         button.setLayoutParams(p);
       }
@@ -1005,6 +1010,7 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
   public void permission(boolean allowed) {
     boolean recovered = allowed && foreground && !lease;
     lease = allowed && foreground;
+    if (microphone != null) microphone.active(lease);
     if (recovered) {
       error = "";
       lastStatus = "";

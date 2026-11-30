@@ -35,6 +35,14 @@ gradle -p android testDebugUnitTest assembleDebug
 
 APK 直接分发给家庭电视，保留现有 `targetSdk 28` 行为。正式构建仅豁免面向 Google Play 的 `ExpiredTargetSdkVersion` 检查，其余 release lint 保留；未来提交应用商店前需要单独迁移 target SDK 并验证平台行为。
 
+### 发布电视官网更新
+
+好好唱官网位于 `https://dunn.fun/haohaochang/`。APK 和官网均读取 `updates/latest/BUILD_INFO.txt`。APK 位于 `updates/v<版本>/haohaochang-tv-v<版本>.apk`，同目录保留该版本的清单及 `SHA256SUMS.txt`。电视比较递增的 versionCode，下载后核对包名、大小、SHA-256 和已安装签名，再由系统确认安装。
+
+用原发布签名构建正式 APK 后，将 Android 构建工具的 `aapt` 和 `apksigner` 路径分别传给 `AAPT`、`APKSIGNER`，运行 `node scripts/package-tv-update.mjs <新版APK> <上版正式APK> <40位源码SHA> "<单行说明>" <新建输出目录>`。脚本核对两版签名一致并生成官网所需的文件。
+
+先上传固定版本的附件并从公网核对字节和 SHA-256，再切换 `latest/BUILD_INFO.txt`。最新版清单返回 HTTP 200 并使用 `Cache-Control: no-store`。正式 APK 字节不可按同一版本覆盖。电视专用四段补丁可以独立发布，NAS 和 PC 继续沿用三段正式版本。
+
 PC 更新器协议验证：安装 `psutil==7.0.0` 后执行 `python -m unittest discover -s pc-worker -p 'test_update*.py'`。打包脚本 `scripts/package-release.py` 生成带逐文件 SHA-256 清单的更新 ZIP；发布前需放入同提交的正式 APK。`node scripts/check-release-version.mjs` 校验前端、PC、Android、README 与用户手册版本。
 
 本地 NAS 预览仅放行 `POST /api/admin/find-lyrics` 作为读取远程歌词操作，其他管理写入继续拒绝；查得内容只是编辑草稿，不能保存到正式媒体。自动歌词匹配保留 120 秒时差限制，手动查找可展示超时差候选并提示核对。Live 后缀和合唱顺序在 `shared/lyrics-identity.js` 统一处理。
@@ -57,6 +65,19 @@ python -m unittest discover -s separator -p test_protocol.py
 ```
 
 Python 协议测试需 fastapi==0.115.12、python-multipart==0.0.20 和 httpx，可在独立虚拟环境安装，无需模型或 GPU。浏览器与媒体测试使用临时目录和随机 localhost 端口。
+
+## 手机麦克风（实验性）
+
+`POST /api/mic/ticket` 通过现有歌房认证签发短期一次性票据。播放端的接收票据绑定当前播放租约和私有会话密钥。`/api/mic/live` 的 WebSocket 只交换连接信令；客户端用 WebRTC host ICE 直连，并通过原有歌房租约限制同时出声的设备。外部 HTTPS 入口需允许这个 WebSocket 升级。部署至现有 NAS 时，媒体、曲库和分离容器仍由原来的映射与服务处理。
+
+```sh
+node --test tests/microphone.test.js
+npm run build
+node tests/microphone.browser.mjs
+gradle -p android testDebugUnitTest lintDebug assembleDebug
+```
+
+浏览器检查在 localhost 用模拟音频验证直连，Android 单元测试检查播放心跳和接收票据的一致性。手机权限、实际 Wi-Fi／热点连通性和从手机收音到电视扬声器的延迟需要在目标设备上检查。
 
 ## 本地中文歌词索引
 

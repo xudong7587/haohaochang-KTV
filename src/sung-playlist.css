@@ -1,0 +1,17 @@
+.sung-playlist-actions {
+  display: grid;
+  gap: 8px;
+}
+.tv .sung-playlist-actions button {
+  background: #30283e;
+  border-color: #493b55;
+  color: #f5f2ff;
+  min-width: 0;
+  padding-inline: 4px;
+  font-size: 13px;
+}
+@media (max-width: 650px) {
+  .tv .sung-playlist-actions button {
+    font-size: 12px;
+  }
+}

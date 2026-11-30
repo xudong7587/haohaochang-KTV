@@ -187,7 +187,7 @@
     border-radius: 10px;
     white-space: nowrap;
   }
-  .tv .sidebar nav button:nth-child(n + 5) {
+  .tv .sidebar nav button:nth-child(n + 6) {
     display: none;
   }
   .tv .sidebar .nav-count {

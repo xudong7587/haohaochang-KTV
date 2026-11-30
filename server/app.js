@@ -18,6 +18,7 @@ import { separationApi } from "./routes/separation.js";
 import { reviewsApi } from "./routes/reviews.js";
 import { legacyLibraryApi } from "./routes/legacy-library.js";
 import { createRoom } from "./room.js";
+import { microphoneApi } from "./microphone.js";
 import {
   createRoomRegistry,
   roomRegistryApi,
@@ -66,7 +67,7 @@ export function createApp(options = {}) {
   const rooms = createRoomRegistry(store);
   const clients = new Set();
   app.disable("x-powered-by");
-  // Validate only the optional QR origin hint; API access uses explicit credentials.
+  // The proxy can preserve Host, or the configured public URL can identify its origin.
   function allowedOrigin(req, origin) {
     return (
       typeof origin === "string" &&
@@ -87,7 +88,7 @@ export function createApp(options = {}) {
   if (store.readOnlyMedia)
     app.use("/api", (req, res, next) => {
       const writable =
-        /^\/(login|tv-pairing|queue|playback|control|player|room|reactions)(\/|$)/.test(
+        /^\/(login|tv-pairing|queue|playback|control|player|room|reactions|mic)(\/|$)/.test(
           req.path,
         );
       const readOnlyLyricsSearch =
@@ -135,14 +136,29 @@ export function createApp(options = {}) {
   );
   const events = liveEvents(clients, (roomId) => snapshot(roomId));
   const emit = events.emit;
-  const { snapshot, enqueue, isPlaying, revokePlayers } = createRoom({
+  const {
+    snapshot,
+    enqueue,
+    isPlaying,
+    player,
+    ownsMicrophone,
+    revokePlayers,
+  } = createRoom({
     app,
     member,
     store,
     rooms,
     cache,
     emit,
+    onLeaseChange: (roomId) => microphone.revalidateRoom(roomId),
     addJob: (...args) => addJob(...args),
+  });
+  const microphone = microphoneApi({
+    app,
+    member,
+    allowedOrigin,
+    player,
+    ownsMicrophone,
   });
   const scheduler = createScheduler(
     {
@@ -193,6 +209,7 @@ export function createApp(options = {}) {
     }
     clearPairings();
     revokePlayers();
+    microphone.reset();
     for (const client of clients) client.end();
     clients.clear();
   }
@@ -337,9 +354,11 @@ export function createApp(options = {}) {
     app,
     store,
     addJob,
+    attachMicrophone: microphone.attach,
     close: async () => {
       clearInterval(heartbeat);
       events.close();
+      microphone.close();
       discovery.stop();
       await backgroundTasks.stop();
       clients.forEach((c) => c.end());

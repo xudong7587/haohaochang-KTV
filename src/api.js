@@ -1,4 +1,5 @@
 const fromHash = location.hash.slice(1);
+export const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
 export function tvPairFromHash(hash) {
   return /^pair=[a-f0-9]{48}\.[a-f0-9]{48}$/.test(hash) ? hash.slice(5) : "";
 }
@@ -9,7 +10,8 @@ if (
   ["/mobile", "/control"].includes(location.pathname)
 ) {
   sessionStorage.setItem("controlRoomToken", fromHash);
-  history.replaceState(null, "", location.pathname);
+  // The WeChat menu opens a new browser session using the current URL.
+  if (!inWeChat) history.replaceState(null, "", location.pathname + location.search);
 }
 export let roomToken =
   (["/mobile", "/control"].includes(location.pathname)

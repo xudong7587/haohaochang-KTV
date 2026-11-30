@@ -73,6 +73,79 @@ async function fixture(t) {
   };
   return { ...service, base, root, dir, call, seed };
 }
+
+test("sung playlist counts completed queued songs once in the active room", async (t) => {
+  const f = await fixture(t);
+  f.seed("frequent", "常唱的歌");
+  f.seed("occasional", "偶尔唱的歌");
+  f.seed("skipped", "切掉的歌");
+  const { data: room } = await f.call("/rooms", {}, "POST");
+  const playerId = "playlist-player";
+  const queue = (id) =>
+    f.call("/queue", { songId: id }, "POST", room.token);
+  const finish = (id) =>
+    f.call("/player/ended", { playerId, entryId: id }, "POST", room.token);
+  const list = () => f.call("/playlist", undefined, "GET", room.token);
+  assert.equal((await f.call("/playlist", undefined, "GET", "wrong")).status, 401);
+  assert.equal(
+    (await f.call("/player/heartbeat", { id: playerId }, "POST", room.token))
+      .status,
+    200,
+  );
+  const { data: state } = await f.call("/state", undefined, "GET", room.token);
+  assert.equal((await finish(state.ambient.id)).status, 200);
+  const skipped = (await queue("skipped")).data.queue[0].id;
+  assert.equal(
+    (await f.call("/control", { action: "next", entryId: skipped }, "POST", room.token))
+      .status,
+    200,
+  );
+  assert.deepEqual((await list()).data, []);
+  for (const song of ["frequent", "frequent", "occasional"]) {
+    const { data } = await queue(song);
+    assert.equal((await finish(data.queue[0].id)).status, 200);
+    assert.equal((await finish(data.queue[0].id)).status, 200);
+  }
+  assert.deepEqual(
+    (await list()).data.map(({ id, plays }) => [id, plays]),
+    [["frequent", 2], ["occasional", 1]],
+  );
+  assert.deepEqual((await f.call("/playlist")).data, []);
+  f.store.set("hidden:frequent", true);
+  assert.deepEqual((await list()).data.map(({ id }) => id), ["occasional"]);
+});
+
+test("random playlist queues the requested count, excluding unavailable and queued songs", async (t) => {
+  const f = await fixture(t);
+  const token = f.store.get("roomToken");
+  const history = f.store.db.prepare("INSERT INTO sung_songs VALUES ('legacy', ?, 1, 0)");
+  for (let i = 0; i < 32; i++) {
+    f.seed(`sung-${i}`, `曲目 ${i}`);
+    history.run(`sung-${i}`);
+  }
+  f.store.set("hidden:sung-0", true);
+  await rm(path.join(resourceRoot(f.root), "sung-1-vocal.mp4"));
+  f.seed("fresh", "没唱过的歌");
+  const current = await f.call("/queue", { songId: "sung-2" }, "POST");
+  assert.equal(current.status, 200);
+  const random = (count) =>
+    f.call("/queue/random", { count }, "POST", token);
+  assert.equal((await random(50)).status, 400);
+  const partial = await random(10);
+  assert.equal(partial.status, 200);
+  assert.equal(partial.data.added, 10);
+  assert.equal(partial.data.queue[0].id, current.data.queue[0].id);
+  const rest = await random(20);
+  assert.equal(rest.data.added, 19);
+  const songs = rest.data.queue.map((entry) => entry.song_id);
+  assert.equal(songs.length, 30);
+  assert.equal(new Set(songs).size, songs.length);
+  assert.ok(songs.every((id) => !["sung-0", "sung-1", "fresh"].includes(id)));
+  assert.equal((await random(30)).data.added, 0);
+  f.store.db.exec("DELETE FROM queue");
+  assert.equal((await random(30)).data.added, 30);
+});
+
 test("browser cookie lasts a week and changing password revokes old credentials", async (t) => {
   const f = await fixture(t);
   const request = (

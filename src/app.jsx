@@ -2,7 +2,9 @@ import { InitialPicker } from "./initial-picker.jsx";
 import { ArtistLibrary } from "./artist-library.jsx";
 import { ArtistArtwork } from "./artist-artwork.jsx";
 import { SongArtwork } from "./song-artwork.jsx";
+import { SungPlaylistActions } from "./sung-playlist.jsx";
 import { FeedbackToast } from "./feedback-toast.jsx";
+import { MobileMicrophone, mobileMicrophoneLabel } from "./microphone.jsx";
 import { version as buildVersion } from "../package.json";
 import {
   api,
@@ -36,6 +38,7 @@ import {
   Music2,
   Users,
   ListMusic,
+  History,
   Search,
   Plus,
   Monitor,
@@ -49,7 +52,6 @@ import {
   Volume2,
   QrCode,
   HardDrive,
-  RefreshCw,
   ArrowUpRight,
   Check,
   Globe2,
@@ -70,13 +72,15 @@ const route = ["/", "/admin"].includes(location.pathname)
     ? "mobile"
     : "tv";
 const SongSelection = route === "tv" ? "button" : React.Fragment;
-function InitialResults({ value, onChange, children, tools }) {
+function InitialResults({ value, onChange, children, tools, panel }) {
   if (route !== "tv") return children;
   return (
     <div className="initial-results-layout">
-      <InitialPicker value={value} onChange={onChange}>
-        {tools}
-      </InitialPicker>
+      {panel || (
+        <InitialPicker value={value} onChange={onChange}>
+          {tools}
+        </InitialPicker>
+      )}
       {children}
     </div>
   );
@@ -145,6 +149,10 @@ export function App() {
   const [tag, setTag] = useState("");
   const [initialQuery, setInitialQuery] = useState("");
   const [songSort, setSongSort] = useState("title");
+  const [playlist, setPlaylist] = useState(null);
+  const [randomPending, setRandomPending] = useState(false);
+  const isPlaylist = tab === "my-playlist";
+  const browseSongs = isPlaylist ? (playlist || []) : songs;
   useEffect(() => setInitialQuery(""), [tab]);
   const [join, setJoin] = useState(null),
     [showQR, setShowQR] = useState(false),
@@ -157,6 +165,7 @@ export function App() {
     [editing, setEditing] = useState(null);
   const [name, setName] = useState(localStorage.getItem("guestName") || "家人");
   const current = state.queue[0] || (route === "tv" ? state.ambient : null);
+  const queueEntryId = state.queue[0]?.id;
   const playback = current?.ambient
     ? {
         paused: !!current.paused,
@@ -279,6 +288,23 @@ export function App() {
       live = false;
     };
   }, [authenticated, refresh, taskRefresh]);
+  useEffect(() => {
+    if (!roomReady || !isPlaylist) return;
+    let alive = true;
+    api("/playlist")
+      .then((items) => {
+        if (alive) setPlaylist(items);
+      })
+      .catch((e) => {
+        if (alive) {
+          setPlaylist([]);
+          notify(e.message);
+        }
+      });
+    return () => {
+      alive = false;
+    };
+  }, [roomReady, isPlaylist, roomSession?.id, queueEntryId, refresh]);
   const navigation = useTvNavigation({
     enabled: route === "tv" && !choosingRoom,
     nested: route === "tv" && !isWebRoom,
@@ -310,6 +336,17 @@ export function App() {
           ? "正在 NAS 预处理，完成后自动加入队列"
           : "已加入点歌队列",
       );
+  }
+  async function addRandom(count) {
+    setRandomPending(true);
+    const result = await attempt(() =>
+      api("/queue/random", { count, name }, "POST"),
+    );
+    if (result)
+      notify(
+        result.added ? `已随机加入 ${result.added} 首歌曲` : "没有可加入的歌曲",
+      );
+    setRandomPending(false);
   }
   if (!authenticated && route === "tv")
     return (
@@ -408,6 +445,7 @@ export function App() {
         onCancel={() => setChoosingRoom(false)}
         onEnter={(room) => {
           setState({ queue: [], playback: { paused: false, vocal: false } });
+          setPlaylist(null);
           setJoin(null);
           setReactions([]);
           setTab("stage");
@@ -480,6 +518,18 @@ export function App() {
           >
             {route === "admin" ? "歌星管理" : "歌星点歌"}
           </IconButton>
+          {route === "tv" && (
+            <IconButton
+              icon={History}
+              className={isPlaylist ? "selected" : ""}
+              onClick={() => {
+                setTab("my-playlist");
+                setArtist("");
+              }}
+            >
+              我的歌单
+            </IconButton>
+          )}
           <IconButton
             icon={ListMusic}
             className={tab === "queue" ? "selected" : ""}
@@ -524,8 +574,8 @@ export function App() {
           {route === "tv" && join && (
             <button className="scan-card" onClick={() => setShowQR(true)}>
               <img src={join.qr} alt="扫码点歌二维码" />
-              <strong>让手机成为点歌台</strong>
-              <span>扫码连接当前客厅</span>
+              <strong>手机扫码点歌</strong>
+              <span>{mobileMicrophoneLabel}</span>
             </button>
           )}
           <div className="endpoint-links">
@@ -570,6 +620,7 @@ export function App() {
                   : "家庭 KTV"}
           </div>
           <div className="header-right">
+            {route === "mobile" && <MobileMicrophone token={roomToken} />}
             {isWebRoom && (
               <button
                 className="mobile-room-switch"
@@ -691,41 +742,25 @@ export function App() {
               onEdit={setEditing}
             />
           )}
-          {tab === "songs" && route !== "admin" && (
+          {(tab === "songs" || isPlaylist) && route !== "admin" && (
             <>
               <div className="section-heading">
                 <div>
                   <h2>
-                    {artist ||
-                      (route === "admin" ? "我的曲库" : "从喜欢的歌开始")}
-                    <span className="count">{songs.length}</span>
+                    {isPlaylist ? "我的歌单" : artist || "从喜欢的歌开始"}
+                    <span className="count">{browseSongs.length}</span>
                   </h2>
                   <p>
-                    {artist
-                      ? "这位歌手的本地歌曲"
-                      : "歌名、歌手、拼音首字母，都能找到。"}
+                    {isPlaylist
+                      ? "本歌房唱完的歌曲，按演唱次数排列。"
+                      : artist
+                        ? "这位歌手的本地歌曲"
+                        : "歌名、歌手、拼音首字母，都能找到。"}
                   </p>
                 </div>
-                {route === "admin" ? (
-                  <>
-                    <button onClick={() => setTab("settings")}>整理曲库</button>
-                    <IconButton
-                      icon={RefreshCw}
-                      onClick={() =>
-                        attempt(
-                          () => api("/admin/scan", {}, "POST", true),
-                          "已开始扫描媒体目录",
-                        )
-                      }
-                    >
-                      扫描曲库
-                    </IconButton>
-                  </>
-                ) : (
-                  <span className="pill">本地曲库</span>
-                )}
+                {!isPlaylist && <span className="pill">本地曲库</span>}
               </div>
-              {!isWebRoom && (
+              {!isWebRoom && !isPlaylist && (
                 <div className="library-search">
                   <SearchBox query={query} setQuery={setQuery} />
                   <select
@@ -753,6 +788,14 @@ export function App() {
                 </button>
               )}
               <InitialResults
+                panel={
+                  isPlaylist && (
+                    <SungPlaylistActions
+                      disabled={randomPending || !playlist?.length}
+                      onRandom={addRandom}
+                    />
+                  )
+                }
                 tools={
                   isWebRoom && (
                     <div className="catalogue-tools">
@@ -792,8 +835,8 @@ export function App() {
                   setQuery("");
                 }}
               >
-                <div className="song-poster-grid song-search-grid">
-                  {songs.map((song) => {
+                <div className="song-poster-grid song-search-grid" key={tab}>
+                  {browseSongs.map((song) => {
                     const added = state.queue.some(
                       (q) => q.song_id === song.id,
                     );
@@ -826,9 +869,11 @@ export function App() {
                         </SongSelection>
                         <div className="poster-song-actions">
                           <small>
-                            {song.status !== "ready"
-                              ? statusNames[song.status]
-                              : modeNames[song.mode]}
+                            {isPlaylist
+                              ? `唱过 ${song.plays} 次`
+                              : song.status !== "ready"
+                                ? statusNames[song.status]
+                                : modeNames[song.mode]}
                           </small>
                           <button
                             className={added ? "added" : "add-song"}
@@ -845,7 +890,19 @@ export function App() {
                   })}
                 </div>
               </InitialResults>
-              {!songs.length && (
+              {!browseSongs.length && isPlaylist && (
+                playlist === null ? (
+                  <p role="status">正在读取歌单…</p>
+                ) : (
+                  <Empty
+                    icon={History}
+                    title="歌单还是空的"
+                    text="点一首歌完整唱完，它就会出现在这里。"
+                    action={<button onClick={() => setTab("songs")}>去点歌</button>}
+                  />
+                )
+              )}
+              {!browseSongs.length && !isPlaylist && (
                 <Empty
                   icon={Disc3}
                   title={query ? "还没找到这首歌" : "把第一首好歌带回家"}
@@ -1215,7 +1272,7 @@ export function App() {
               <img src={join.qr} alt="手机扫码点歌" />
               <p>扫码即加入当前歌房，无需输入网址和密码。</p>
               <p className="fine">
-                点歌、切歌、送掌声，都在手机上完成。
+                手机可以点歌、切歌，也可以开启{mobileMicrophoneLabel}。
                 <br />
                 二维码连接 NAS 后端，请只分享给一起唱歌的人。
               </p>

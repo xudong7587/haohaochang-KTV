@@ -22,6 +22,8 @@ export function openStore(dir) {
     CREATE TABLE IF NOT EXISTS rooms (id TEXT PRIMARY KEY, code TEXT UNIQUE NOT NULL, token TEXT UNIQUE NOT NULL, created INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS queue_rooms (entry_id TEXT PRIMARY KEY REFERENCES queue(id) ON DELETE CASCADE, room_id TEXT NOT NULL REFERENCES rooms(id) ON DELETE CASCADE);
     CREATE INDEX IF NOT EXISTS queue_rooms_room ON queue_rooms(room_id);
+    CREATE TABLE IF NOT EXISTS sung_songs (room_id TEXT NOT NULL, song_id TEXT NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+      plays INTEGER NOT NULL, last_played INTEGER NOT NULL, PRIMARY KEY(room_id,song_id));
     CREATE TABLE IF NOT EXISTS task_room_deliveries (job_id TEXT NOT NULL, room_id TEXT NOT NULL, song_id TEXT NOT NULL, PRIMARY KEY(job_id,room_id,song_id));
     CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, kind TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL, error TEXT DEFAULT '', created INTEGER NOT NULL);
