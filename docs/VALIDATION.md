@@ -1,4 +1,15 @@
-# v1.0.8 本地验证（2026-09-15）
+# 验证记录
+
+## v1.1.6（2026-11-30）
+
+发布标签指向 `84c03b3fdf08dc8ac7ccb2723b370809a8718747`。本机验证使用隔离曲库、临时数据库和合成音频。
+
+- `npm test` 共 250 项通过。生产构建 `npm run build`、版本检查 `node scripts/check-release-version.mjs`、Compose 固定镜像检查 `node scripts/render-compose.mjs --check` 与两份 Compose 的 `docker compose config -q` 均通过。
+- `node tests/microphone.browser.mjs` 验证扫码页和接收端的实验性标记、微信打开提示、320px 屏宽以及 WebRTC UDP／Opus 直连。 `node tests/room-browsing.browser.mjs`、`node scripts/ui-check.mjs` 与 `node scripts/player-check.mjs` 验证点歌、我的歌单、遥控焦点及原有播放操作。
+- `gradle -p android --offline --no-daemon testDebugUnitTest lintDebug assembleDebug` 通过，Android 单测 58 项。正式 APK 使用仓库的签名工作流。
+- 标签工作流通过了 Linux amd64／arm64 镜像与 Compose 实际分离验证、Windows 启动器和全量检查。已用旧正式 APK 核对新版 APK 的发布证书，版本为 1.1.6（versionCode 46）。手机至电视扬声器的延迟和热点兼容性仍需目标设备实测。 [全量检查与签名](https://github.com/xudong7587/haohaochang-KTV/actions/runs/46368958070) · [主镜像发布](https://github.com/xudong7587/haohaochang-KTV/actions/runs/46368958053)
+
+## v1.0.8 本地验证（2026-09-15）
 
 Node 236 项中 235 通过、1 项 Linux 专属跳过，包含实际下载字节进度、视频失败重试、歌房隔离和持久随机轮次；前端构建通过。浏览器点歌布局、在线单行进度、横竖屏和播放权回归通过。Android 40 项、lint 与 APK 构建通过，按钮增加宽高相等断言。PC 更新器 16 项通过。
 
