@@ -70,7 +70,7 @@ Android 电视、手机和平板从 GitHub Release 下载 `haohaochang-tv-v1.1.7
 | 更新部分 | 操作 |
 | --- | --- |
 | NAS | 按更新记录核对 Compose；日常只更新 ktv，保留目录、密码和端口 |
-| TV／手机／平板 | 从 GitHub Release 下载 v1.1.7 APK，同签名覆盖可保留登录。此版仅在 GitHub 发布 |
+| TV／手机／平板 | 从 GitHub Release 下载 v1.1.7 APK，同签名覆盖可保留登录。新版可在「设置 → 设备 → 检查更新」通过 GitHub 升级 |
 | PC 整理器 | 已用 v1.1.5 的整理器可继续使用。如需安装新版，退出后覆盖程序文件，保留 `worker.json`、`runtime`、`.venv` 和 `data` |
 
 开发者入口：[开发说明](docs/DEVELOPMENT.md) · [当前实现](docs/PROJECT-STATUS.md) · [验证记录](docs/VALIDATION.md)。

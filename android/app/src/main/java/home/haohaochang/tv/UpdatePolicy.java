@@ -7,10 +7,21 @@ import java.util.Objects;
 
 final class UpdatePolicy {
   static final String APPLICATION_ID = "home.haohaochang.tv";
-  private static final String DIRECTORY = "https://dunn.fun/haohaochang/updates/";
-  static final String BUILD_INFO_URL = DIRECTORY + "latest/BUILD_INFO.txt";
+  private static final String DIRECTORY = "https://github.com/xudong7587/haohaochang-KTV/releases/";
+  static final String BUILD_INFO_URL = DIRECTORY + "latest/download/BUILD_INFO.txt";
   static final int MAX_BUILD_INFO_BYTES = 16384;
   private static final long MAX_APK_BYTES = 256L * 1024 * 1024;
+
+  // GitHub redirects the latest alias to a pinned release, then to its signed asset URL.
+  static boolean allowed(okhttp3.HttpUrl url) {
+    if (url == null || !url.isHttps() || url.port() != 443 || !url.username().isEmpty()
+        || !url.password().isEmpty() || url.fragment() != null) return false;
+    if (url.host().equals("github.com"))
+      return url.toString().equals(BUILD_INFO_URL)
+          || (url.query() == null && url.toString().startsWith(DIRECTORY + "download/"));
+    return url.host().equals("release-assets.githubusercontent.com")
+        || url.host().equals("objects.githubusercontent.com");
+  }
 
   static final class Release {
     final String version, notes, sha256;
@@ -25,7 +36,7 @@ final class UpdatePolicy {
     }
 
     String apkUrl() {
-      return DIRECTORY + "v" + version + "/haohaochang-tv-v" + version + ".apk";
+      return DIRECTORY + "download/v" + version + "/haohaochang-tv-v" + version + ".apk";
     }
 
     boolean newerThan(long installed) {

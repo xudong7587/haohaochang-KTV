@@ -63,7 +63,7 @@ final class AppUpdater {
       message("测试版请手动安装新版测试 APK。");
       return;
     }
-    run("检查更新", "正在读取官网版本信息…", (request, progress) -> {
+    run("检查更新", "正在检查 GitHub 上的电视版更新…", (request, progress) -> {
       UpdatePolicy.Release release = UpdatePolicy.parse(readBuildInfo(request));
       PackageInfo installed = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
       if (!release.newerThan(versionCode(installed)))
@@ -84,7 +84,7 @@ final class AppUpdater {
   }
 
   private void download(UpdatePolicy.Release release) {
-    run("下载新版 " + release.version, "正在连接官方下载地址…", (request, progress) -> {
+    run("下载新版 " + release.version, "正在连接 GitHub 下载地址…", (request, progress) -> {
       File directory = UpdateProvider.directory(activity);
       if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("无法打开更新缓存");
       File partial = File.createTempFile("update-", ".part.apk", directory);
@@ -147,19 +147,27 @@ final class AppUpdater {
   }
 
   private static Response fetch(Operation operation, String url) throws IOException {
-    Call call = HTTP.newCall(new Request.Builder()
-        .url(url)
-        .header("User-Agent", "HaohaochangTV/" + BuildConfig.VERSION_NAME)
-        .header("Accept-Encoding", "identity")
-        .cacheControl(CacheControl.FORCE_NETWORK)
-        .build());
-    operation.call = call;
-    if (operation.cancelled) call.cancel();
-    Response response = call.execute();
-    if (response.code() == 200 && response.body() != null) return response;
-    int code = response.code();
-    response.close();
-    throw new IOException("官方更新暂不可用（HTTP " + code + "）");
+    okhttp3.HttpUrl target = okhttp3.HttpUrl.parse(url);
+    for (int hop = 0; hop <= 4; hop++) {
+      if (!UpdatePolicy.allowed(target)) throw new IOException("更新地址不受信任");
+      Call call = HTTP.newCall(new Request.Builder()
+          .url(target)
+          .header("User-Agent", "HaohaochangTV/" + BuildConfig.VERSION_NAME)
+          .header("Accept-Encoding", "identity")
+          .cacheControl(CacheControl.FORCE_NETWORK)
+          .build());
+      operation.call = call;
+      if (operation.cancelled) call.cancel();
+      Response response = call.execute();
+      if (response.code() == 200 && response.body() != null) return response;
+      try (Response redirect = response) {
+        String location = redirect.header("Location");
+        if (!redirect.isRedirect() || location == null)
+          throw new IOException("GitHub 更新暂不可用（HTTP " + redirect.code() + "）");
+        target = target.resolve(location);
+      }
+    }
+    throw new IOException("GitHub 更新重定向次数过多");
   }
 
   private void run(String title, String status, Work work) {

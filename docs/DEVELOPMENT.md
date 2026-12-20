@@ -37,7 +37,7 @@ APK 直接分发给家庭电视，保留现有 `targetSdk 28` 行为。正式构
 
 ### 发布电视官网更新
 
-好好唱官网位于 `https://dunn.fun/haohaochang/`。APK 和官网均读取 `updates/latest/BUILD_INFO.txt`。APK 位于 `updates/v<版本>/haohaochang-tv-v<版本>.apk`，同目录保留该版本的清单及 `SHA256SUMS.txt`。电视比较递增的 versionCode，下载后核对包名、大小、SHA-256 和已安装签名，再由系统确认安装。
+好好唱官网位于 `https://dunn.fun/haohaochang/`。v1.1.7 起，正式 APK 读取 GitHub Releases 的 `latest/download/BUILD_INFO.txt`，每次发布将该文件和对应版本的 APK 一同上传，标签为 v 加版本号。官网仍读取 `updates/latest/BUILD_INFO.txt`。APK 位于 `updates/v<版本>/haohaochang-tv-v<版本>.apk`，同目录保留该版本的清单及 `SHA256SUMS.txt`。电视比较递增的 versionCode，下载后核对包名、大小、SHA-256 和已安装签名，再由系统确认安装。
 
 用原发布签名构建正式 APK 后，将 Android 构建工具的 `aapt` 和 `apksigner` 路径分别传给 `AAPT`、`APKSIGNER`，运行 `node scripts/package-tv-update.mjs <新版APK> <上版正式APK> <40位源码SHA> "<单行说明>" <新建输出目录>`。脚本核对两版签名一致并生成官网所需的文件。
 

@@ -582,7 +582,7 @@ public final class MainActivity extends Activity {
     }
     panel.item(TvSettings.Section.DEVICE, "连接设置", "修改歌房服务器地址", this::settings);
     panel.item(TvSettings.Section.DEVICE, "重新自动发现", "搜索同一网络中的歌房", this::discover);
-    panel.item(TvSettings.Section.DEVICE, "检查更新", "当前版本 " + BuildConfig.VERSION_NAME, updater::check);
+    panel.item(TvSettings.Section.DEVICE, "检查更新", "GitHub  ·  当前版本 " + BuildConfig.VERSION_NAME, updater::check);
     panel.setOnDismissListener(d -> {
       if (menuDialog == panel) menuDialog = null;
       if (!destroyed) immersive();

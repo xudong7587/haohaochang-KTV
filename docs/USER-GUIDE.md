@@ -5,7 +5,7 @@ CPU 与 NPU 使用独立发布并验证的 `runtime-1.0.9`，Compose 已锁定�
 ## v1.1.7 升级操作
 
 1. 已运行 v1.1.6 且使用当前 Compose 的 NAS，待整理任务完成后执行 `docker compose pull ktv` 与 `docker compose up -d --no-deps ktv`。ARM64 在两条命令的 `compose` 后加 `-f docker-compose.arm64.yaml`。首次安装请下载 `haohaochang-nas-v1.1.7.zip`。从更早版本升级时请先核对 [更新记录](https://github.com/xudong7587/haohaochang-KTV/blob/v1.1.7/CHANGELOG.md)。
-2. 从 [GitHub Release](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7) 下载正式签名的 `haohaochang-tv-v1.1.7.apk`。覆盖安装会保留 NAS 地址和登录。本版仅在 GitHub 发布，请手动下载，官网检查更新可能仍显示旧版。使用「我的歌单」需要配套的 NAS 主程序。
+2. 从 [GitHub Release](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7) 下载正式签名的 `haohaochang-tv-v1.1.7.apk`。覆盖安装会保留 NAS 地址和登录。旧版请手动覆盖一次。此后可从「设置 → 设备 → 检查更新」下载 GitHub 正式版并确认安装。使用「我的歌单」需要配套的 NAS 主程序。
 3. 已用 v1.1.6 的 PC 整理器可继续使用。新安装可下载 `haohaochang-resource-ai-v1.1.7.zip`。升级时退出整理器后覆盖程序文件，保留 `worker.json`、`runtime`、`.venv` 和 `data`。配套重命名工具是 `haohaochang-preprocess-v1.1.7.zip`。
 
 ## v1.1.4 更新要点
