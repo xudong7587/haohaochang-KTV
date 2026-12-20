@@ -58,6 +58,7 @@ createRoot(document.getElementById('root')).render(<Fixture/>);
     loader: "jsx",
   },
   bundle: true,
+  loader: { ".webp": "dataurl" },
   outfile: path.join(temp, "fixture.js"),
 });
 const app = express();
