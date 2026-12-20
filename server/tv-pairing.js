@@ -1,3 +1,4 @@
+import { LEGACY_ROOM } from "./room-registry.js";
 import { randomBytes, randomInt } from "node:crypto";
 import QRCode from "qrcode";
 import { equal, fail } from "./http-utils.js";
@@ -6,6 +7,7 @@ import { equal, fail } from "./http-utils.js";
 export function tvPairingApi({
   app,
   member,
+  rooms,
   get,
   allowedOrigin,
   now = Date.now,
@@ -34,6 +36,7 @@ export function tvPairingApi({
       approvalKey = secret();
     const item = {
       pollKey,
+      receipts: req.body.receipts === true,
       approvalKey,
       code: String(randomInt(100000, 1000000)),
       expires: now() + 180000,
@@ -52,22 +55,64 @@ export function tvPairingApi({
     const item = session(req.params.id);
     if (!equal(req.body.pollKey, item.pollKey)) throw fail(403, "连接凭据无效");
     res.set("Cache-Control", "no-store");
-    if (!item.approved) return res.json({ status: "waiting" });
-    sessions.delete(req.params.id);
-    res.json({ status: "approved", token: get("roomToken") });
+    if (!item.approved)
+      return res.json({ status: "waiting", scanned: !!item.scanned });
+    if (item.status === "connected" || item.status === "delivered")
+      throw fail(410, "这台电视已领取登录凭据");
+    if (!item.receipts) {
+      // Old TVs collect once and cannot confirm that they saved the token.
+      item.status = "delivered";
+      item.expires = now() + 20000;
+      return res.json({ status: "approved", token: item.token });
+    }
+    // Retry a lost response with the same private poll key until acknowledged.
+    item.receipt ||= secret();
+    res.json({
+      status: "approved",
+      token: item.token,
+      independent: item.roomId !== LEGACY_ROOM,
+      receipt: item.receipt,
+    });
   });
-  app.post("/api/tv-pairing/:id/info", member, (req, res) => {
+  app.post("/api/tv-pairing/:id/connected", member, (req, res) => {
     const item = session(req.params.id);
-    if (!equal(req.body.approvalKey, item.approvalKey))
-      throw fail(403, "二维码无效");
-    res.set("Cache-Control", "no-store").json({ code: item.code });
+    if (
+      !item.receipt ||
+      !equal(req.body.receipt, item.receipt) ||
+      item.roomId !== req.roomId
+    )
+      throw fail(403, "电视回执无效");
+    item.status = "connected";
+    item.expires = now() + 20000;
+    res.json({ ok: true });
+  });
+  function phoneSession(req) {
+    const item = session(req.params.id);
+    if (
+      !equal(req.body.approvalKey, item.approvalKey) ||
+      (item.approved && item.roomId !== req.roomId)
+    )
+      throw fail(403, "二维码无效，请重新扫码");
+    return item;
+  }
+  app.post("/api/tv-pairing/:id/info", member, (req, res) => {
+    const item = phoneSession(req);
+    item.scanned = true;
+    res.set("Cache-Control", "no-store").json({
+      code: item.code,
+      status: item.status || "scanned",
+    });
   });
   app.post("/api/tv-pairing/:id/approve", member, (req, res) => {
-    const item = session(req.params.id);
-    if (!equal(req.body.approvalKey, item.approvalKey))
-      throw fail(403, "二维码无效");
-    item.approved = true;
-    res.json({ ok: true });
+    const item = phoneSession(req);
+    if (!item.approved) {
+      item.approved = true;
+      item.roomId = req.roomId;
+      item.token = rooms ? rooms.byId(req.roomId).token : get("roomToken");
+      item.status = "approved";
+      item.expires = now() + 30000;
+    }
+    res.json({ ok: true, status: item.status });
   });
   return () => sessions.clear();
 }

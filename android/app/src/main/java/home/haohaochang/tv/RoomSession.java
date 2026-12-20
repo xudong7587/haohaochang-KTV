@@ -31,7 +31,7 @@ final class RoomSession implements AutoCloseable {
   final RoomApi api;
   String deviceType = "tv";
   final String playerId = "tv-" + UUID.randomUUID();
-  final String micKey = UUID.randomUUID().toString().replace("-", "");
+  final String leaseKey = UUID.randomUUID().toString().replace("-", "");
   private final Listener listener;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService reads = Executors.newFixedThreadPool(2),
@@ -72,7 +72,7 @@ final class RoomSession implements AutoCloseable {
     if (closed || !active || beating || revoked) return;
     beating = true;
     JSONObject body = RoomApi.object(
-        "id", playerId, "type", deviceType, "claim", claiming, "micKey", micKey);
+        "id", playerId, "type", deviceType, "claim", claiming, "leaseKey", leaseKey);
     beats.execute(
         () -> {
           try {

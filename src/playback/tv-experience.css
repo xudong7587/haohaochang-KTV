@@ -167,9 +167,7 @@
   outline: none;
   background: #fff !important;
   color: #21182e !important;
-  box-shadow:
-    0 0 0 2px #ffffff55,
-    0 0 24px #dac6ff66;
+  box-shadow: 0 0 0 2px var(--tv-focus, #b0d8ff);
   position: relative;
   z-index: 2;
 }
@@ -187,7 +185,7 @@
 .keyboard .tv select:focus {
   outline: 2px solid #eee5ff;
   outline-offset: 2px;
-  box-shadow: 0 0 18px #dac6ff44;
+  box-shadow: none;
 }
 .keyboard .tv .video-stage:focus {
   outline: none;
@@ -470,4 +468,106 @@
   [data-player-action="pause"]:is(:focus-visible, :hover) {
   color: #211d31;
   background: #fff;
+}
+
+/* Use the same original artwork as the native TV. */
+.tv-sleeve {
+  position: absolute;
+  inset: 0;
+  background-image: url("../../shared/tv/drawable-nodpi/sleeves.webp");
+  background-size: 404% 202%;
+  height: 0;
+  padding-top: 100%;
+  width: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  bottom: auto;
+  background-position: var(--col, 0.16%) var(--row, 0.5%);
+}
+.tv-sleeve[data-art="1"],
+.tv-sleeve[data-art="5"] {
+  --col: 33.39%;
+}
+.tv-sleeve[data-art="2"],
+.tv-sleeve[data-art="6"] {
+  --col: 66.61%;
+}
+.tv-sleeve[data-art="3"],
+.tv-sleeve[data-art="7"] {
+  --col: 99.84%;
+}
+.tv-sleeve[data-art="4"],
+.tv-sleeve[data-art="5"],
+.tv-sleeve[data-art="6"],
+.tv-sleeve[data-art="7"] {
+  --row: 99.5%;
+}
+.tv .stage-card > div {
+  position: relative;
+  overflow: hidden;
+}
+@media (min-width: 951px), (min-width: 701px) and (min-height: 501px) {
+  .app.tv {
+    --accent: var(--tv-accent, #c0a4f5);
+    --muted: #9ba7b9;
+    --border: #ffffff17;
+    background: #0e1116;
+  }
+  .app.tv > .sidebar {
+    background: linear-gradient(165deg, #171c23, #10141a);
+    border-right: 1px solid #ffffff0d;
+  }
+  .app.tv .sidebar .room {
+    border: 0;
+    background: transparent;
+    padding-left: 6px;
+  }
+  .app.tv .sidebar nav button {
+    color: #bdc7d5;
+  }
+  .app.tv .sidebar nav button.selected {
+    background: var(--tv-selected);
+    color: var(--accent);
+  }
+  .app.tv .sidebar nav button:focus-visible {
+    outline: 2px solid var(--tv-focus);
+    outline-offset: 1px;
+    color: white;
+    background: var(--tv-selected);
+  }
+  .app.tv .sidebar .scan-card {
+    background: #ffffff08;
+    border: 1px solid #ffffff15;
+  }
+  .app.tv > .player-bar {
+    background: linear-gradient(115deg, #191e26, #13171e);
+    border-top: 1px solid #ffffff1a;
+  }
+  .app.tv .play-controls .play-toggle,
+  .app.tv .tv-player.is-full .tv-style-controls [data-player-action="pause"] {
+    color: white;
+    background: var(--tv-action);
+  }
+  .app.tv .stage-empty {
+    background: #07071a url("../../shared/tv/drawable-nodpi/encore.webp")
+      center / cover;
+    align-items: flex-end;
+    padding-bottom: 7%;
+    color: #fff;
+  }
+  .app.tv .stage-empty svg {
+    display: none;
+  }
+  .app.tv.web-room .stage-empty {
+    font-size: clamp(18px, 2vw, 36px);
+  }
+  .app.tv.web-room:not(.stage-home) > main {
+    background: #0e1116;
+  }
+  .app.tv.web-room .content .song-poster-card,
+  .app.tv.web-room .content .artist-card {
+    background: #171c23;
+    box-shadow: none;
+    border: 0;
+  }
 }

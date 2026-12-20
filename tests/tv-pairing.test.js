@@ -75,7 +75,7 @@ test("TV pairing requires phone authentication and separate capabilities; expire
   );
   assert.deepEqual(
     (await request(route + "/check", { pollKey: created.pollKey })).body,
-    { status: "waiting" },
+    { status: "waiting", scanned: true },
   );
   assert.equal(
     (await request(route + "/approve", { approvalKey }, true)).status,
@@ -89,6 +89,22 @@ test("TV pairing requires phone authentication and separate capabilities; expire
     (await request(route + "/check", { pollKey: created.pollKey })).status,
     410,
   );
+  const tv = (await request("/tv-pairing", { receipts: true })).body;
+  const path = "/tv-pairing/" + tv.id;
+  const phone = { approvalKey: new URL(link).hash.split(".")[1] };
+  const check = () => request(path + "/check", { pollKey: tv.pollKey });
+  await request(path + "/approve", phone, true);
+  const first = (await check()).body;
+  assert.ok(first.receipt);
+  assert.deepEqual((await check()).body, first);
+  assert.equal((await request(path + "/connected", phone, true)).status, 403);
+  const receipt = { receipt: first.receipt };
+  assert.equal((await request(path + "/connected", receipt)).status, 401);
+  assert.equal((await request(path + "/connected", receipt, true)).status, 200);
+  assert.equal((await check()).status, 410);
+  const info = (await request(path + "/info", phone, true)).body;
+  assert.deepEqual(info, { code: tv.code, status: "connected" });
+
   const expired = (await request("/tv-pairing")).body;
   time += 180001;
   assert.equal(

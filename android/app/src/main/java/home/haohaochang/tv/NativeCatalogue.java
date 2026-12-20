@@ -26,7 +26,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.ProgressBar;
-import java.util.concurrent.ExecutorService;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -35,19 +34,14 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   private final Activity activity;
   private final RoomSession session;
   private final GridView grid;
-  private final TextView heading, empty, description, breadcrumb;
+  private final TextView heading, empty, description;
   private boolean compact;
   private final EditText search;
   private final Cards adapter = new Cards();
   private final Handler main = new Handler(Looper.getMainLooper());
-  private final ExecutorService images =
-      new java.util.concurrent.ThreadPoolExecutor(
-          2,
-          2,
-          0,
-          java.util.concurrent.TimeUnit.SECONDS,
-          new java.util.concurrent.ArrayBlockingQueue<>(32),
-          new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+  private final CatalogueImages images;
+  private Bitmap sleeves;
+  private final Bitmap[] covers = new Bitmap[8];
   private final LruCache<String, Bitmap> cache =
       new LruCache<String, Bitmap>(12 * 1024 * 1024) {
         protected int sizeOf(String key, Bitmap value) {
@@ -84,15 +78,14 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     super(activity);
     this.activity = activity;
     this.session = session;
+    images = new CatalogueImages(session.api, cache);
     setOrientation(VERTICAL);
-    setBackgroundColor(android.graphics.Color.TRANSPARENT);
+    setBackgroundColor(compact ? android.graphics.Color.TRANSPARENT : 0xff0e1116);
     setPadding(dp(24), dp(16), dp(20), dp(12));
-    breadcrumb = TvStyle.text(activity, "我的客厅    /    家庭 KTV", 9, TvStyle.MUTED);
-    addView(breadcrumb, new LayoutParams(-1, dp(24)));
     heading = TvStyle.text(activity, "今晚，唱点开心的。", 26, TvStyle.INK);
-    heading.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    heading.setTypeface(Typeface.DEFAULT);
     addView(heading, new LayoutParams(-1, dp(42)));
-    description = TvStyle.text(activity, "一首熟悉的旋律，一屋子喜欢的人。", 12, TvStyle.MUTED);
+    description = TvStyle.text(activity, "输入拼音首字母筛选，按确认键点歌。", 12, TvStyle.MUTED);
     addView(description, new LayoutParams(-1, dp(28)));
     query = new LinearLayout(activity);
     query.setGravity(Gravity.CENTER_VERTICAL);
@@ -138,7 +131,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     progressLabel.setEllipsize(TextUtils.TruncateAt.END);
     progressBar = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
     progressBar.setMax(100);
-    progressBar.setProgressTintList(ColorStateList.valueOf(TvStyle.ACCENT));
+    progressBar.setProgressTintList(ColorStateList.valueOf(TvStyle.accent(activity)));
     progressRow.addView(progressLabel, new LayoutParams(0, -1, 1));
     progressRow.addView(progressBar, new LayoutParams(dp(100), dp(10)));
     progressRow.setContentDescription("当前找歌进度");
@@ -148,12 +141,13 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     grid = new GridView(activity) {
       @Override
       protected void onMeasure(int widthSpec, int heightSpec) {
-        int coverHeight = dp(102);
+        int coverHeight = dp(122);
         if (!compact && (page.equals("songs") || page.equals("my-playlist"))
             && MeasureSpec.getMode(heightSpec) == MeasureSpec.EXACTLY) {
           int viewport = MeasureSpec.getSize(heightSpec) - getPaddingTop() - getPaddingBottom();
-          int rowHeight = (viewport - getVerticalSpacing()) / 2;
-          int captionHeight = dp(5) + dp(7) + dp(30) + dp(22) + dp(22);
+          int rowsVisible = viewport >= dp(490) ? 3 : 2;
+          int rowHeight = (viewport - getVerticalSpacing() * (rowsVisible - 1)) / rowsVisible;
+          int captionHeight = dp(5) + dp(7) + dp(26) + dp(18);
           coverHeight = Math.max(dp(48), Math.min(coverHeight, rowHeight - captionHeight));
         }
         if (coverHeight != songCoverHeight) {
@@ -171,11 +165,12 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     grid.setColumnWidth(dp(132));
     grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
     grid.setHorizontalSpacing(dp(12));
-    grid.setVerticalSpacing(dp(8));
+    grid.setVerticalSpacing(dp(compact ? 8 : 10));
     grid.setClipToPadding(false);
     grid.setPadding(dp(3), dp(14), dp(3), dp(5));
     grid.setSelector(android.R.color.transparent);
     grid.setAdapter(adapter);
+    grid.setRecyclerListener(card -> images.detach((ImageView) ((ViewGroup) card).getChildAt(0)));
     grid.setOnFocusChangeListener((view, focused) -> highlightCards());
     grid.setOnItemClickListener(
         (parent, view, position, id) -> {
@@ -193,7 +188,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     initialsPanel.setOrientation(VERTICAL);
     initialsPanel.setPadding(0, dp(14), dp(14), 0);
     results.addView(initialsPanel, new LayoutParams(dp(150), -1));
-    initialLabel = TvStyle.text(activity, "拼音首字母", 12, TvStyle.MUTED);
+    initialLabel = TvStyle.text(activity, "拼音首字母", 10, TvStyle.MUTED);
     initialLabel.setSingleLine();
     initialsPanel.addView(initialLabel, new LayoutParams(-1, dp(28)));
     for (int row = 0; row < 7; row++) {
@@ -219,7 +214,8 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
                   load();
                 });
         TvStyle.subtle(button);
-        button.setTextSize(18);
+        button.setTextSize(14);
+        button.setTextColor(0xffc0c9d5);
         if (index == 27) TvStyle.iconOnly(button, "trash");
         button.setPadding(0, 0, 0, 0);
         initialButtons.add(button);
@@ -233,9 +229,9 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       if (exactSearch) search.requestFocus();
     });
     TvStyle.iconOnly(exact, "search");
-    TvStyle.iconOnly(sort, "sort");
-    catalogueTools.addView(exact, new LayoutParams(0, -1, 1));
+    TvStyle.iconOnly(sort, "shuffle");
     catalogueTools.addView(sort, new LayoutParams(0, -1, 1));
+    catalogueTools.addView(exact, new LayoutParams(0, -1, 1));
     initialsPanel.addView(catalogueTools, new LayoutParams(-1, dp(38)));
     playlistTools = new LinearLayout(activity);
     playlistTools.setOrientation(VERTICAL);
@@ -268,6 +264,18 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
             });
     addView(more, new LayoutParams(-1, dp(38)));
     more.setVisibility(GONE);
+  }
+
+  void applyPalette() {
+    progressBar.setProgressTintList(ColorStateList.valueOf(TvStyle.accent(activity)));
+    search.setBackground(TvStyle.focus(activity));
+    find.setBackground(TvStyle.focus(activity));
+    more.setBackground(TvStyle.focus(activity));
+    for (Button button : initialButtons) TvStyle.subtle(button);
+    for (Button button : randomButtons) TvStyle.subtle(button);
+    TvStyle.iconOnly(exact, "search");
+    TvStyle.iconOnly(sort, "shuffle");
+    grid.invalidateViews();
   }
 
   private final Runnable progressPoll = new Runnable() {
@@ -311,7 +319,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   void compact(boolean value) {
     if (compact == value) return;
     compact = value;
-    setBackgroundColor(android.graphics.Color.TRANSPARENT);
+    setBackgroundColor(compact ? android.graphics.Color.TRANSPARENT : 0xff0e1116);
     adapter.notifyDataSetChanged();
     requestLayout();
   }
@@ -337,6 +345,11 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       return true;
     }
     return false;
+  }
+
+  void enterFromSidebar() {
+    if (page.equals("songs") && exact.isShown()) exact.requestFocusFromTouch();
+    else focusGrid();
   }
 
   void focusGrid() {
@@ -411,10 +424,10 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       if (key == KeyEvent.KEYCODE_DPAD_UP) initialButtons.get(initialButtons.size() - 1).requestFocusFromTouch();
       else if (key == KeyEvent.KEYCODE_DPAD_DOWN) { focusGrid(); return rows.length() > 0; }
       else if (key == KeyEvent.KEYCODE_DPAD_LEFT) {
-        if (sort.hasFocus()) exact.requestFocusFromTouch();
+        if (exact.hasFocus() && sort.isShown()) sort.requestFocusFromTouch();
         else return false;
       } else if (key == KeyEvent.KEYCODE_DPAD_RIGHT) {
-        if (exact.hasFocus() && sort.isShown()) sort.requestFocusFromTouch();
+        if (sort.hasFocus()) exact.requestFocusFromTouch();
         else focusGrid();
       }
       return true;
@@ -526,14 +539,14 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
                             : playlist ? "我的歌单" : page.equals("online") ? "在线找歌" : "歌名点歌");
     description.setText(
         page.equals("artists")
-            ? "从喜欢的歌手，找到想唱的那一首。"
+            ? "按歌手名首字母筛选，选择歌手查看歌曲。"
             : page.equals("queue")
-                ? "今晚的歌单，按你的顺序唱。"
+                ? "选择歌曲调整演唱顺序。"
                 : page.equals("online")
                     ? "找一首喜欢的歌，交给歌房准备。"
                     : playlist
                         ? "本歌房唱完的歌曲，按演唱次数排列。"
-                        : page.equals("playlists") ? "换一种心情，发现下一首。" : "一首熟悉的旋律，一屋子喜欢的人。");
+                        : page.equals("playlists") ? "换一种心情，发现下一首。" : "输入拼音首字母筛选，按确认键点歌。");
     search.setHint(page.equals("online") ? "输入歌名，搜索在线资源" : "歌名 / 歌手 / 拼音首字母");
     if (playlist) {
       readPlaylist(request);
@@ -828,7 +841,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
         card.setOrientation(VERTICAL);
         card.setPadding(dp(5), dp(5), dp(5), dp(7));
         card.setBackground(TvStyle.card(activity));
-        card.setElevation(dp(2));
+        card.setElevation(0);
         image = new ImageView(activity);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setClipToOutline(true);
@@ -841,17 +854,20 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
         detail = TvStyle.text(activity, "", 10, TvStyle.MUTED);
         detail.setSingleLine();
         detail.setEllipsize(TextUtils.TruncateAt.END);
-        detail.setPadding(dp(5), 0, dp(5), 0);
-        card.addView(detail, new LayoutParams(-1, dp(22)));
-        action = TvStyle.text(activity, "＋ 点歌", 10, TvStyle.ACCENT);
+        detail.setPadding(dp(2), 0, dp(2), 0);
+        LinearLayout meta = new LinearLayout(activity);
+        meta.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(meta, new LayoutParams(-1, -2));
+        meta.addView(detail);
+        action = TvStyle.text(activity, "＋ 点歌", 9, TvStyle.accent(activity));
         action.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        action.setPadding(dp(5), 0, dp(6), 0);
-        card.addView(action, new LayoutParams(-1, dp(22)));
-        card.setTag(new Object[] {image, title, detail, action});
+        action.setPadding(dp(3), 0, dp(2), 0);
+        meta.addView(action, new LayoutParams(-2, dp(18)));
+        card.setTag(new Object[] {image, title, detail, action, TvPalette.current(activity)});
         title.setDuplicateParentStateEnabled(true);
         detail.setDuplicateParentStateEnabled(true);
         action.setDuplicateParentStateEnabled(true);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(Typeface.DEFAULT);
       } else {
         card = (LinearLayout) convert;
         Object[] views = (Object[]) card.getTag();
@@ -859,13 +875,20 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
         title = (TextView) views[1];
         detail = (TextView) views[2];
         action = (TextView) views[3];
+        TvPalette palette = TvPalette.current(activity);
+        if (views[4] != palette) {
+          views[4] = palette;
+          action.setTextColor(palette.accent);
+          card.setBackground(TvStyle.card(activity));
+        }
       }
       JSONObject row = rows.optJSONObject(position);
       card.setPadding(dp(compact ? 4 : 5), dp(compact ? 4 : 5), dp(compact ? 4 : 5), dp(compact ? 6 : 7));
-      title.setTextSize(compact ? 12 : 13);
-      title.setPadding(dp(5), dp(compact ? 4 : 8), dp(5), 0);
-      title.setLayoutParams(new LayoutParams(-1, dp(compact ? 24 : 30)));
-      detail.setLayoutParams(new LayoutParams(-1, dp(compact ? 18 : 22)));
+      title.setTextSize(12);
+      title.setPadding(dp(2), dp(compact ? 4 : 6), dp(2), 0);
+      title.setLayoutParams(new LayoutParams(-1, dp(compact ? 24 : 26)));
+      detail.setLayoutParams(new LayoutParams(0, dp(18), 1));
+      detail.setTextSize(10);
       action.setVisibility(compact ? GONE : VISIBLE);
       card.setActivated(grid.hasFocus() && position == selectedPosition);
       boolean artistCard = page.equals("artists") && artist.isEmpty();
@@ -883,8 +906,9 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       image.setLayoutParams(imageParams);
       GradientDrawable cover =
           new GradientDrawable(
-              GradientDrawable.Orientation.TL_BR, new int[] {0xff44345d, 0xff241e31});
-      cover.setCornerRadius(dp(8));
+              GradientDrawable.Orientation.TL_BR, new int[] {0xff344a76, 0xff1b213f});
+      cover.setCornerRadius(dp(page.equals("queue") ? 12 : 6));
+      image.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
       image.setBackground(cover);
       title.setText(artistCard ? row.optString("artist") : row.optString("title"));
       detail.setText(
@@ -899,6 +923,22 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       card.setContentDescription(title.getText() + "，" + detail.getText());
       bindImage(image, row, artistCard);
       return card;
+    }
+
+    // Share the same eight fallback covers with the web catalogue.
+    private Bitmap fallbackCover(String title) {
+      int hash = title.hashCode();
+      int index = (hash ^ (hash >>> 8)) & 7;
+      if (covers[index] == null) {
+        if (sleeves == null) {
+          BitmapFactory.Options options = new BitmapFactory.Options();
+          options.inSampleSize = 2;
+          sleeves = BitmapFactory.decodeResource(getResources(), R.drawable.sleeves, options);
+        }
+        int w = sleeves.getWidth() / 4, h = sleeves.getHeight() / 2;
+        covers[index] = Bitmap.createBitmap(sleeves, index % 4 * w + 3, index / 4 * h + 3, w - 6, h - 6);
+      }
+      return covers[index];
     }
 
     private View artistView(int position, View convert) {
@@ -918,21 +958,26 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
         caption.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[] {0x00160e22, 0xee160e22}));
         title = TvStyle.text(activity, "", 13, TvStyle.INK);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setTypeface(Typeface.DEFAULT);
         title.setSingleLine();
         title.setEllipsize(TextUtils.TruncateAt.END);
-        detail = TvStyle.text(activity, "", 10, 0xffd4c3e0);
+        detail = TvStyle.text(activity, "", 10, 0xffdbe5fb);
         detail.setSingleLine();
         caption.addView(title, new LayoutParams(-1, -2));
         caption.addView(detail, new LayoutParams(-1, -2));
         card.addView(caption, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        card.setTag(new Object[] {image, title, detail});
+        card.setTag(new Object[] {image, title, detail, TvPalette.current(activity)});
       } else {
         card = (FrameLayout) convert;
         Object[] views = (Object[]) card.getTag();
         image = (ImageView) views[0];
         title = (TextView) views[1];
         detail = (TextView) views[2];
+        TvPalette palette = TvPalette.current(activity);
+        if (views[3] != palette) {
+          views[3] = palette;
+          card.setForeground(TvStyle.photoCardOutline(activity));
+        }
       }
       int width = Math.max(grid.getColumnWidth(), dp(120));
       // GridView is already measuring this recycled row. Requesting another
@@ -944,7 +989,7 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       card.setActivated(grid.hasFocus() && position == selectedPosition);
       JSONObject row = rows.optJSONObject(position);
       title.setText(row.optString("artist"));
-      title.setTextSize(compact ? 12 : 13);
+      title.setTextSize(12);
       detail.setText(row.optInt("count") + " 首歌曲");
       card.setContentDescription(title.getText() + "，" + detail.getText());
       bindImage(image, row, true);
@@ -966,45 +1011,16 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
                       + "?v="
                       + RoomApi.encode(row.optString("posterVersion"))
                   : "";
-      image.setTag(path);
-      image.setImageDrawable(
-          new TvIcon(
-              activity, artistCard ? "users" : "record", ColorStateList.valueOf(0xffac9cbe), 38));
-      image.setScaleType(ImageView.ScaleType.CENTER);
-      if (!path.isEmpty()) {
-        Bitmap found = cache.get(path);
-        if (found != null) {
+      images.bind(image, path, artistCard ? Math.max(grid.getColumnWidth(), dp(120)) : 0, () -> {
+        if (!artistCard && !compact && !page.equals("online") && path.isEmpty()) {
+          image.setImageBitmap(fallbackCover(row.optString("title")));
           image.setScaleType(ImageView.ScaleType.CENTER_CROP);
-          image.setImageBitmap(found);
         } else {
-          final ImageView target = image;
-          images.execute(
-              () -> {
-                try {
-                  byte[] data = session.api.bytes(path, "GET", null, 8 * 1024 * 1024);
-                  BitmapFactory.Options options = new BitmapFactory.Options();
-                  options.inJustDecodeBounds = true;
-                  BitmapFactory.decodeByteArray(data, 0, data.length, options);
-                  options.inJustDecodeBounds = false;
-                  options.inSampleSize = 1;
-                  while (Math.max(options.outWidth, options.outHeight) / options.inSampleSize > 512)
-                    options.inSampleSize *= 2;
-                  Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, options);
-                  if (bitmap != null) {
-                    cache.put(path, bitmap);
-                    main.post(
-                        () -> {
-                          if (!closed && path.equals(target.getTag())) {
-                            target.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                            target.setImageBitmap(bitmap);
-                          }
-                        });
-                  }
-                } catch (Exception ignored) {
-                }
-              });
+          image.setImageDrawable(new TvIcon(
+              activity, artistCard ? "users" : "record", ColorStateList.valueOf(TvStyle.accent(activity)), 38));
+          image.setScaleType(ImageView.ScaleType.CENTER);
         }
-      }
+      });
     }
   }
 
@@ -1012,26 +1028,27 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   public void close() {
     closed = true;
     generation++;
-    images.shutdownNow();
+    images.close();
     main.removeCallbacksAndMessages(null);
-    cache.evictAll();
   }
 
   @Override
   protected void onMeasure(int widthSpec, int heightSpec) {
     boolean narrow = compact || MeasureSpec.getSize(widthSpec) < dp(540);
     setPadding(dp(compact ? 10 : 24), dp(compact ? 8 : 16), dp(compact ? 10 : 20), dp(compact ? 4 : 12));
-    breadcrumb.setVisibility(compact || page.equals("online") ? GONE : VISIBLE);
     description.setVisibility(compact || page.equals("online") ? GONE : VISIBLE);
+    description.setTextSize(10);
     heading.setVisibility(page.equals("online") || (compact && artist.isEmpty() && tag.isEmpty() && !page.equals("my-playlist")) ? GONE : VISIBLE);
-    heading.setTextSize(compact ? 14 : 22);
-    heading.getLayoutParams().height = dp(compact ? 28 : 34);
+    heading.setTextSize(compact ? 14 : 19);
+    heading.getLayoutParams().height = dp(compact ? 28 : 32);
     boolean portrait = compact && MeasureSpec.getSize(widthSpec) < MeasureSpec.getSize(heightSpec);
     boolean catalogue = page.equals("songs") || page.equals("artists");
     initialsPanel.setVisibility(catalogue ? VISIBLE : GONE);
     results.setOrientation(portrait ? VERTICAL : HORIZONTAL);
-    initialsPanel.setLayoutParams(new LayoutParams(portrait ? -1 : dp(compact ? 112 : 150), portrait ? dp(186) : -1));
-    initialsPanel.setPadding(0, 0, portrait ? 0 : dp(8), 0);
+    int panelWidth = portrait ? -1 : dp(compact ? 112 : 142);
+    initialsPanel.getLayoutParams().width = panelWidth;
+    initialsPanel.getLayoutParams().height = portrait ? dp(186) : -1;
+    initialsPanel.setPadding(0, compact ? 0 : dp(12), portrait ? 0 : dp(8), 0);
     if (playlistTools.getVisibility() == VISIBLE) {
       int orientation = portrait ? HORIZONTAL : VERTICAL;
       if (playlistTools.getOrientation() != orientation) {
@@ -1040,11 +1057,12 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
           button.setLayoutParams(
               portrait ? new LayoutParams(0, -1, 1) : new LayoutParams(-1, dp(42)));
       }
-      playlistTools.setLayoutParams(
-          new LayoutParams(portrait ? -1 : dp(compact ? 112 : 150), portrait ? dp(42) : -1));
+      playlistTools.getLayoutParams().width = panelWidth;
+      playlistTools.getLayoutParams().height = portrait ? dp(42) : -1;
       playlistTools.setPadding(0, 0, portrait ? 0 : dp(8), 0);
     }
-    grid.setLayoutParams(portrait ? new LayoutParams(-1, 0, 1) : new LayoutParams(0, -1, 1));
+    grid.getLayoutParams().width = portrait ? -1 : 0;
+    grid.getLayoutParams().height = portrait ? 0 : -1;
     int columns = portrait ? 7 : 4;
     if (columns != keyboardColumns) {
       for (Button key : initialButtons) ((ViewGroup) key.getParent()).removeView(key);
@@ -1058,15 +1076,16 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       keyboardColumns = columns;
     }
     query.getLayoutParams().height = dp(compact ? 40 : 46);
-    search.setTextSize(compact ? 12 : narrow ? 13 : 16);
-    find.setTextSize(compact ? 12 : 14);
-    sort.setTextSize(compact ? 11 : 14);
+    search.setTextSize(compact ? 12 : 13);
+    find.setTextSize(12);
+    sort.setTextSize(compact ? 11 : 12);
 
     find.getLayoutParams().width = dp(compact ? 44 : narrow ? 48 : 72);
     ((LayoutParams) find.getLayoutParams()).leftMargin = dp(compact ? 6 : 10);
-    grid.setHorizontalSpacing(dp(compact ? 8 : 12));
-    grid.setVerticalSpacing(dp(8));
-    grid.setPadding(dp(2), dp(compact ? 10 : 14), dp(2), dp(4));
+    grid.setColumnWidth(dp(compact ? 132 : 116));
+    grid.setHorizontalSpacing(dp(compact ? 8 : 10));
+    grid.setVerticalSpacing(dp(compact ? 8 : 10));
+    grid.setPadding(dp(2), dp(10), dp(2), dp(4));
     super.onMeasure(widthSpec, heightSpec);
   }
 

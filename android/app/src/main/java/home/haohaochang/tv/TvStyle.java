@@ -12,14 +12,20 @@ import android.widget.Button;
 import android.widget.TextView;
 
 final class TvStyle {
-  static final int BACKGROUND = 0xff12101b,
-      PANEL = 0xff191623,
-      SURFACE = 0xff252031,
-      INK = 0xfff5f2ff,
-      MUTED = 0xffa7a1bb,
-      ACCENT = 0xffc3b2ff,
-      PURPLE = 0xff6558db,
-      BORDER = 0xff393244;
+  static final int BACKGROUND = 0xff0d1014,
+      PANEL = 0xff14181f,
+      SURFACE = 0xff1b212a,
+      INK = 0xffe8ecf3,
+      MUTED = 0xff9ba7b9,
+      BORDER = 0xff303944;
+
+  static int accent(Context c) { return TvPalette.current(c).accent; }
+
+  static int tint(Context c, float strength) {
+    return TvPalette.mix(PANEL, accent(c), strength);
+  }
+
+  static int ring(Context c) { return TvPalette.mix(accent(c), Color.WHITE, .52f); }
 
   static int dp(Context context, float n) {
     return Math.round(n * context.getResources().getDisplayMetrics().density);
@@ -40,28 +46,28 @@ final class TvStyle {
   }
 
   static GradientDrawable panel(Context c) {
-    return surface(c, 0xff211a30, 0xff15121e, 0, 0);
+    return surface(c, 0xff171c23, 0xff10141a, 0, 0);
   }
 
   static GradientDrawable footer(Context c) {
-    return surface(c, 0xff2a2238, 0xff181420, 0, 0x16f3eaff);
+    return surface(c, 0xff191e26, 0xff13171e, 0, 0x16f3eaff);
   }
 
   static StateListDrawable card(Context c) {
     StateListDrawable d = new StateListDrawable();
-    GradientDrawable focused = surface(c, 0xff4a3c63, 0xff30263e, 12, 0);
-    focused.setStroke(dp(c, 2), 0xffc9b3f8);
+    GradientDrawable focused = surface(c, tint(c, .25f), tint(c, .12f), 9, 0);
+    focused.setStroke(dp(c, 2), ring(c));
     d.addState(new int[] {android.R.attr.state_activated}, focused);
     d.addState(new int[] {android.R.attr.state_focused}, focused);
-    d.addState(new int[] {android.R.attr.state_pressed}, surface(c, 0xff443651, 0xff302539, 12, 0x60e4d2ff));
-    d.addState(new int[] {}, surface(c, 0xff30283c, 0xff211b2b, 12, 0x20efe3ff));
+    d.addState(new int[] {android.R.attr.state_pressed}, surface(c, tint(c, .32f), tint(c, .18f), 12, 0x60e4d2ff));
+    d.addState(new int[] {}, shape(c, Color.TRANSPARENT, 9));
     return d;
   }
 
   static StateListDrawable photoCardOutline(Context c) {
     StateListDrawable states = new StateListDrawable();
     GradientDrawable focused = shape(c, Color.TRANSPARENT, 12);
-    focused.setStroke(dp(c, 2), 0xffe1c8ff);
+    focused.setStroke(dp(c, 2), ring(c));
     states.addState(new int[] {android.R.attr.state_activated}, focused);
     states.addState(new int[] {android.R.attr.state_focused}, focused);
     states.addState(new int[] {android.R.attr.state_pressed}, focused);
@@ -71,15 +77,33 @@ final class TvStyle {
     return states;
   }
 
+  static StateListDrawable navigation(Context c) {
+    StateListDrawable states = new StateListDrawable();
+    GradientDrawable focused = shape(c, tint(c, .26f), 9);
+    focused.setStroke(dp(c, 2), ring(c));
+    states.addState(new int[] {android.R.attr.state_focused}, focused);
+    states.addState(new int[] {android.R.attr.state_pressed}, shape(c, accent(c), 9));
+    states.addState(new int[] {android.R.attr.state_selected}, shape(c, tint(c, .15f), 8));
+    states.addState(new int[] {}, shape(c, Color.TRANSPARENT, 9));
+    return states;
+  }
+
+  static ColorStateList navigationInk(Context c) {
+    return new ColorStateList(new int[][] {
+        {android.R.attr.state_focused}, {android.R.attr.state_pressed},
+        {android.R.attr.state_selected}, {}
+    }, new int[] {Color.WHITE, BACKGROUND, accent(c), 0xffb5bfcd});
+  }
+
   static StateListDrawable focus(Context c) {
     StateListDrawable d = new StateListDrawable();
-    GradientDrawable focused = surface(c, 0xff4b3b64, 0xff33283e, 10, 0);
-    focused.setStroke(dp(c, 2), 0xffe1c8ff);
+    GradientDrawable focused = surface(c, tint(c, .4f), tint(c, .22f), 10, 0);
+    focused.setStroke(dp(c, 2), ring(c));
     d.addState(new int[] {android.R.attr.state_focused}, focused);
     d.addState(new int[] {android.R.attr.state_activated}, focused);
-    d.addState(new int[] {android.R.attr.state_pressed}, surface(c, 0xffdfd0ff, 0xffb7a2e6, 10, 0x40ffffff));
-    d.addState(new int[] {android.R.attr.state_selected}, surface(c, 0xffd4c1fa, 0xffb3a0dc, 10, 0x50ffffff));
-    GradientDrawable normal = surface(c, 0xff2d2539, 0xff211b2c, 10, 0x24eee1ff);
+    d.addState(new int[] {android.R.attr.state_pressed}, surface(c, ring(c), accent(c), 10, 0x40ffffff));
+    d.addState(new int[] {android.R.attr.state_selected}, surface(c, ring(c), accent(c), 10, 0x50ffffff));
+    GradientDrawable normal = surface(c, 0xff222a34, 0xff1c222b, 10, 0x24eee1ff);
     d.addState(new int[] {}, normal);
     return d;
   }
@@ -132,7 +156,7 @@ final class TvStyle {
 
   static void icon(Button button, String name) {
     if (button instanceof TouchButton) ((TouchButton) button).sideIcon = name;
-    TvIcon icon = new TvIcon(button.getContext(), name, ink(), 19);
+    TvIcon icon = new TvIcon(button.getContext(), name, navigationInk(button.getContext()), 16);
     button.setCompoundDrawablesRelative(icon, null, null, null);
     button.setCompoundDrawablePadding(dp(button.getContext(), 7));
   }
@@ -145,8 +169,8 @@ final class TvStyle {
   static void phoneTab(Button button) {
     Context c = button.getContext();
     StateListDrawable states = new StateListDrawable();
-    states.addState(new int[] {android.R.attr.state_selected}, surface(c, 0xff4b3d62, 0xff332840, 8, 0x30ead7ff));
-    states.addState(new int[] {android.R.attr.state_pressed}, surface(c, 0xff5b4778, 0xff40304f, 8, 0x40ead7ff));
+    states.addState(new int[] {android.R.attr.state_selected}, surface(c, tint(c, .26f), tint(c, .15f), 8, 0x30ead7ff));
+    states.addState(new int[] {android.R.attr.state_pressed}, surface(c, tint(c, .32f), tint(c, .22f), 8, 0x40ead7ff));
     states.addState(new int[] {}, shape(c, Color.TRANSPARENT, 6));
     button.setBackground(states);
   }
@@ -154,11 +178,12 @@ final class TvStyle {
   static void primary(Button button) {
     Context c = button.getContext();
     StateListDrawable states = new StateListDrawable();
-    GradientDrawable focused = surface(c, 0xff9b80ef, 0xff6750c4, 24, 0);
-    focused.setStroke(dp(c, 3), 0xffe1c8ff);
+    TvPalette p = TvPalette.current(c);
+    GradientDrawable focused = surface(c, TvPalette.mix(p.primary, p.accent, .25f), p.end, 24, 0);
+    focused.setStroke(dp(c, 3), ring(c));
     states.addState(new int[] {android.R.attr.state_focused}, focused);
-    states.addState(new int[] {android.R.attr.state_pressed}, surface(c, 0xffb79dff, 0xff7b62d8, 24, 0x55ffffff));
-    states.addState(new int[] {}, surface(c, 0xff9a7deb, 0xff6550c4, 24, 0x40efe3ff));
+    states.addState(new int[] {android.R.attr.state_pressed}, surface(c, p.accent, p.primary, 24, 0x55ffffff));
+    states.addState(new int[] {}, surface(c, p.primary, p.end, 24, 0x40efe3ff));
     button.setBackground(states);
     button.setElevation(dp(c, 3));
     button.setTextColor(Color.WHITE);
@@ -167,10 +192,10 @@ final class TvStyle {
   static void subtle(Button button) {
     Context c = button.getContext();
     StateListDrawable states = new StateListDrawable();
-    GradientDrawable focused = shape(c, 0x224d3b68, 8);
-    focused.setStroke(dp(c, 2), 0xffe1c8ff);
+    GradientDrawable focused = shape(c, tint(c, .17f), 8);
+    focused.setStroke(dp(c, 2), ring(c));
     states.addState(new int[] {android.R.attr.state_focused}, focused);
-    states.addState(new int[] {android.R.attr.state_pressed}, shape(c, 0xff453957, 8));
+    states.addState(new int[] {android.R.attr.state_pressed}, shape(c, tint(c, .3f), 8));
     states.addState(new int[] {}, shape(c, Color.TRANSPARENT, 8));
     button.setBackground(states);
     button.setTextColor(INK);
@@ -218,8 +243,8 @@ final class TvStyle {
               new int[] {android.R.attr.state_selected},
               new int[] {}
             },
-            new int[] {0xff625c72, Color.WHITE, ACCENT, primary ? Color.WHITE : 0xffc4bbd5});
-    button.setForeground(new TvIcon(button.getContext(), name, colors, primary ? 21 : 20));
+            new int[] {primary ? 0xccffffff : 0xff656776, Color.WHITE, accent(button.getContext()), primary ? Color.WHITE : 0xffb8c6d5});
+    button.setForeground(new TvIcon(button.getContext(), name, colors, primary ? 18 : 17));
     button.setForegroundGravity(Gravity.CENTER);
   }
 }

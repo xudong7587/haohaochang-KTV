@@ -4,7 +4,6 @@ import { ArtistArtwork } from "./artist-artwork.jsx";
 import { SongArtwork } from "./song-artwork.jsx";
 import { SungPlaylistActions } from "./sung-playlist.jsx";
 import { FeedbackToast } from "./feedback-toast.jsx";
-import { MobileMicrophone, mobileMicrophoneLabel } from "./microphone.jsx";
 import { version as buildVersion } from "../package.json";
 import {
   api,
@@ -17,6 +16,7 @@ import {
   tvPairFromHash,
 } from "./api.js";
 import { TvLoginQr, PhonePairing } from "./tv-pairing.jsx";
+import { useTvAppearance, TvQr } from "./playback/tv-appearance.jsx";
 import { useTvNavigation } from "./playback/tv-navigation.js";
 import { modeNames, statusNames } from "./view-constants.js";
 import { SearchBox, Empty, Modal } from "./components.jsx";
@@ -43,6 +43,7 @@ import {
   Plus,
   Monitor,
   Smartphone,
+  Settings as SettingsIcon,
   Settings2,
   ArrowUp,
   X,
@@ -59,6 +60,7 @@ import {
   ChevronLeft,
   LogOut,
   Download,
+  Shuffle,
   SlidersHorizontal,
   Disc3,
 } from "lucide-react";
@@ -127,7 +129,7 @@ export function App() {
       live = false;
     };
   }, []);
-  const roomReady = authenticated && !choosingRoom;
+  const roomReady = authenticated && !choosingRoom && !phonePair;
   const [password, setPassword] = useState(""),
     [loginBusy, setLoginBusy] = useState(false);
   const [state, setState] = useState({
@@ -305,6 +307,7 @@ export function App() {
       alive = false;
     };
   }, [roomReady, isPlaylist, roomSession?.id, queueEntryId, refresh]);
+  const appearance = useTvAppearance(route === "tv");
   const navigation = useTvNavigation({
     enabled: route === "tv" && !choosingRoom,
     nested: route === "tv" && !isWebRoom,
@@ -350,7 +353,10 @@ export function App() {
   }
   if (!authenticated && route === "tv")
     return (
-      <TvLoginQr onLogin={() => setAuthenticated(true)}>
+      <TvLoginQr
+        style={appearance.style}
+        onLogin={() => setAuthenticated(true)}
+      >
         <form onSubmit={login}>
           <label>
             管理密码
@@ -394,7 +400,10 @@ export function App() {
           </p>
           <div className="login-methods">
             {route === "tv" && (
-              <TvLoginQr onLogin={() => setAuthenticated(true)} />
+              <TvLoginQr
+                style={appearance.style}
+                onLogin={() => setAuthenticated(true)}
+              />
             )}
             <details open={route !== "tv"}>
               <summary>使用管理密码登录</summary>
@@ -431,6 +440,7 @@ export function App() {
   if (phonePair)
     return (
       <PhonePairing
+        key={phonePair}
         pair={phonePair}
         onAuthRequired={() => setAuthenticated(false)}
         done={() => {
@@ -456,6 +466,7 @@ export function App() {
     );
   return (
     <div
+      style={appearance.style}
       className={`app ${route} ${isWebRoom ? "web-room" : ""} ${tab === "stage" ? "stage-home" : ""} ${navigation.entered ? "tv-content-entered" : ""}`}
     >
       <aside className="sidebar">
@@ -573,9 +584,8 @@ export function App() {
         <div className="sidebar-bottom">
           {route === "tv" && join && (
             <button className="scan-card" onClick={() => setShowQR(true)}>
-              <img src={join.qr} alt="扫码点歌二维码" />
+              <TvQr src={join.qr} alt="扫码点歌二维码" />
               <strong>手机扫码点歌</strong>
-              <span>{mobileMicrophoneLabel}</span>
             </button>
           )}
           <div className="endpoint-links">
@@ -583,6 +593,16 @@ export function App() {
               <Monitor size={16} />
               网页歌房
             </a>
+            {route === "tv" && (
+              <IconButton
+                icon={SettingsIcon}
+                className="tv-settings-open"
+                onClick={appearance.open}
+                aria-haspopup="dialog"
+              >
+                设置
+              </IconButton>
+            )}
             <a href="/admin">
               <Settings2 size={16} />
               管理
@@ -620,7 +640,6 @@ export function App() {
                   : "家庭 KTV"}
           </div>
           <div className="header-right">
-            {route === "mobile" && <MobileMicrophone token={roomToken} />}
             {isWebRoom && (
               <button
                 className="mobile-room-switch"
@@ -687,20 +706,12 @@ export function App() {
               token={roomToken}
             />
           )}
-          {tab === "songs" && route !== "admin" && !artist && (
+          {tab === "songs" && route === "mobile" && !artist && (
             <section className="hero">
               <div>
                 <p className="eyebrow">YOUR LIVING ROOM. YOUR STAGE.</p>
-                <h1>
-                  {route === "admin"
-                    ? "好歌，随时就绪。"
-                    : "今晚，唱点开心的。"}
-                </h1>
-                <p>
-                  {route === "admin"
-                    ? "把收藏整理好，下次相聚只管开唱。"
-                    : "一首熟悉的旋律，一屋子喜欢的人。"}
-                </p>
+                <h1>今晚，唱点开心的。</h1>
+                <p>一首熟悉的旋律，一屋子喜欢的人。</p>
                 <div className="hero-tags">
                   <span>
                     <HardDrive size={14} />
@@ -747,7 +758,7 @@ export function App() {
               <div className="section-heading">
                 <div>
                   <h2>
-                    {isPlaylist ? "我的歌单" : artist || "从喜欢的歌开始"}
+                    {isPlaylist ? "我的歌单" : artist || (route === "tv" ? "歌名点歌" : "从喜欢的歌开始")}
                     <span className="count">{browseSongs.length}</span>
                   </h2>
                   <p>
@@ -800,13 +811,6 @@ export function App() {
                   isWebRoom && (
                     <div className="catalogue-tools">
                       <div className="catalogue-tool-buttons">
-                        <button
-                          aria-label="精确搜索"
-                          aria-expanded={exactSearch}
-                          onClick={() => setExactSearch(!exactSearch)}
-                        >
-                          <Search size={19} />
-                        </button>
                         {tab === "songs" && (
                           <button
                             aria-label="切换歌曲排序"
@@ -819,9 +823,16 @@ export function App() {
                               )
                             }
                           >
-                            <SlidersHorizontal size={19} />
+                            <Shuffle size={19} />
                           </button>
                         )}
+                        <button
+                          aria-label="精确搜索"
+                          aria-expanded={exactSearch}
+                          onClick={() => setExactSearch(!exactSearch)}
+                        >
+                          <Search size={19} />
+                        </button>
                       </div>
                       {exactSearch && (
                         <SearchBox query={query} setQuery={setQuery} />
@@ -856,6 +867,7 @@ export function App() {
                             <SongArtwork
                               song={song}
                               token={roomToken}
+                              sleeve={route === "tv"}
                               size={52}
                             />
                             <span className="poster-duration">
@@ -968,7 +980,7 @@ export function App() {
                               )
                             }
                           >
-                            <SlidersHorizontal size={19} />
+                            <Shuffle size={19} />
                           </button>
                         )}
                       </div>
@@ -1265,14 +1277,19 @@ export function App() {
           <span>已点 {state.queue.length}</span>
         </button>
       </footer>
+      {appearance.dialog}
       {showQR && (
         <Modal title="手机扫码，一起点歌" close={() => setShowQR(false)}>
           {join ? (
             <div className="join-modal">
-              <img src={join.qr} alt="手机扫码点歌" />
+              {route === "tv" ? (
+                <TvQr src={join.qr} alt="手机扫码点歌" />
+              ) : (
+                <img src={join.qr} alt="手机扫码点歌" />
+              )}
               <p>扫码即加入当前歌房，无需输入网址和密码。</p>
               <p className="fine">
-                手机可以点歌、切歌，也可以开启{mobileMicrophoneLabel}。
+                手机可以点歌、切歌，切换原唱和伴奏。
                 <br />
                 二维码连接 NAS 后端，请只分享给一起唱歌的人。
               </p>

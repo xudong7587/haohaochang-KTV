@@ -13,11 +13,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useMediaPlayback } from "../media-playback.js";
+import { TvQr } from "./tv-appearance.jsx";
 import { PlayerVisuals } from "./player-visuals.jsx";
 import { usePlayerLease } from "./use-player-lease.js";
 import { useIdleControls } from "./use-idle-controls.js";
 import { PlaybackDiagnostics } from "./playback-diagnostics.jsx";
-import { MicrophoneReceiver, mobileMicrophoneLabel } from "../microphone.jsx";
 
 export function Player({
   current,
@@ -44,7 +44,7 @@ export function Player({
     position = useRef(0),
     previousEntry = useRef(null);
   latest.current = current;
-  const { playerId, micKey, lease, leaseError } = usePlayerLease({
+  const { playerId, lease, leaseError } = usePlayerLease({
     request,
     token,
     type: playerType,
@@ -396,15 +396,6 @@ export function Player({
           audioStage={audioStage}
           offsetMs={playback.lyricsOffsetMs || 0}
         />
-        {playerType === "web" && (
-          <MicrophoneReceiver
-            lease={lease}
-            token={token}
-            playerId={playerId}
-            micKey={micKey}
-            notify={notify}
-          />
-        )}
         {!current && (
           <div className="stage-empty">
             <Mic2 size={34} />
@@ -448,9 +439,8 @@ export function Player({
           <div className="fullscreen-sidebar">
             {join && (
               <aside className="fullscreen-join">
-                <img src={join.qr} alt="手机扫码加入歌房" />
+                <TvQr src={join.qr} alt="手机扫码加入歌房" />
                 <strong>扫码点歌</strong>
-                <span>{mobileMicrophoneLabel}</span>
               </aside>
             )}
             {showQueue && queue.length > 0 && (

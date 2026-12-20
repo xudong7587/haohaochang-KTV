@@ -16,7 +16,7 @@ export function Stage({ current, songs, add, choose, qr, token }) {
             ? "曲库随机播放 · 原唱欣赏"
             : current
               ? "你的点歌正在播放"
-              : "正在准备第一首开场音乐"}
+              : "从曲库点歌，或用手机扫码加入"}
         </p>
         <button className="primary" onClick={choose}>
           <Mic2 size={20} />
@@ -42,7 +42,7 @@ export function Stage({ current, songs, add, choose, qr, token }) {
               className={"stage-card color-" + (i % 5)}
             >
               <div>
-                <SongArtwork song={song} token={token} size={42} />
+                <SongArtwork song={song} token={token} sleeve size={42} />
               </div>
               <strong>{song.title}</strong>
               <span>{song.artist}</span>

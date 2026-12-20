@@ -39,8 +39,6 @@ for (const row of service.store.db
   service.store.set(row.key, health);
   if (++checked % 50 === 0) console.log("Mapped health records", checked);
 }
-service.attachMicrophone(
-  service.app.listen(3212, "127.0.0.1", () =>
-    console.log("NAS media preview: http://127.0.0.1:3212/admin"),
-  ),
+service.app.listen(3212, "127.0.0.1", () =>
+  console.log("NAS media preview: http://127.0.0.1:3212/admin"),
 );

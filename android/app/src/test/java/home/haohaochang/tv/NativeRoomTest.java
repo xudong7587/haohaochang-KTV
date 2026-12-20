@@ -200,6 +200,8 @@ public class NativeRoomTest {
     layout(960, 540);
     assertTrue(find("歌名点歌").hasFocus());
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
+    assertTrue(find("精确搜索").hasFocus());
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     assertTrue(find("歌曲卡片").hasFocus());
     press(KeyEvent.KEYCODE_DPAD_UP);
     assertTrue(find("精确搜索").hasFocus());
@@ -219,6 +221,7 @@ public class NativeRoomTest {
     press(KeyEvent.KEYCODE_DPAD_LEFT);
     press(KeyEvent.KEYCODE_DPAD_LEFT);
     assertTrue(find("歌名点歌").hasFocus());
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_DOWN);
     assertTrue(find("暂停").hasFocus());
@@ -263,7 +266,7 @@ public class NativeRoomTest {
   @Test
   public void catalogueCoversMainStageAndCapturesNativeStyle() throws Exception {
     JSONArray fixtures = new JSONArray();
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < 24; i++)
       fixtures.put(
           RoomApi.object("id", "song-" + i, "title", "合成测试曲 · " + (i + 1), "artist", "测试歌手"));
     songsFixture = fixtures.toString();
@@ -278,7 +281,13 @@ public class NativeRoomTest {
     assertFalse(find("隐藏歌词").isShown());
     assertFalse(
         descendants(room).stream().anyMatch(v -> v.getClass().getName().contains("WebView")));
+    try (var input = getClass().getResourceAsStream("/pair-test.png")) {
+      ((android.widget.ImageView) find("手机扫码点歌二维码"))
+          .setImageBitmap(android.graphics.BitmapFactory.decodeStream(input));
+    }
+    room.permission(true);
     capture("native-tv-catalogue.png");
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     layout(960, 540);
     capture("native-tv-catalogue-focused.png");
@@ -321,6 +330,7 @@ public class NativeRoomTest {
     find("歌名点歌").performClick();
     drain();
     layout(3840, 2160);
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     layout(3840, 2160);
     GridView grid = (GridView) find("歌曲卡片");
@@ -417,7 +427,8 @@ public class NativeRoomTest {
     layout(960, 540);
     assertTrue(qr.isShown());
     Button letter = (Button) find("首字母 A");
-    assertTrue(letter.getTextSize() >= 18);
+    assertEquals(14f, letter.getTextSize(), .1f);
+    assertTrue("Smaller letter keeps the same target", letter.getWidth() >= 30 && letter.getHeight() >= 30);
     assertEquals("", ((Button) find("清空")).getText().toString());
     find("全屏播放").performClick();
     layout(960, 540);
@@ -441,7 +452,7 @@ public class NativeRoomTest {
     layout(960, 540);
     assertTrue(paths.stream().anyMatch(path -> path.contains("sort=title")));
     find("精确搜索").requestFocusFromTouch();
-    press(KeyEvent.KEYCODE_DPAD_RIGHT);
+    press(KeyEvent.KEYCODE_DPAD_LEFT);
     assertTrue(find("切换歌名排序或随机").hasFocus());
     press(KeyEvent.KEYCODE_DPAD_CENTER);
     drain();

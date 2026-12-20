@@ -68,48 +68,6 @@
 .tv-server-state svg {
   margin-right: 7px;
 }
-.tv-server-state > span {
-  display: block;
-  width: 100%;
-  color: #a89cb9;
-  margin: 8px 0 0 23px;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.tv-welcome-steps {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.tv-welcome-steps li {
-  display: flex;
-  align-items: center;
-  margin-top: 20px;
-}
-.tv-welcome-steps li > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border: 1px solid #796187;
-  border-radius: 50%;
-  color: #ddc4f4;
-  font-size: 13px;
-  margin-right: 15px;
-}
-.tv-welcome-steps strong {
-  display: block;
-  font-size: 16px;
-  font-weight: 500;
-}
-.tv-welcome-steps small {
-  display: block;
-  margin-top: 5px;
-  font-size: 12px;
-  color: #a99bb9;
-}
 .tv-change-server {
   display: inline-flex;
   align-items: center;
@@ -293,12 +251,6 @@
   .tv-welcome .tv-pair-card-title h2 {
     font-size: 21px;
   }
-  .tv-welcome-steps strong {
-    font-size: 19px;
-  }
-  .tv-welcome-steps small {
-    font-size: 14px;
-  }
 }
 @media (max-height: 650px) and (min-width: 701px) {
   .tv-welcome.login {
@@ -315,9 +267,6 @@
   .tv-welcome-description {
     font-size: 15px;
     margin-bottom: 18px;
-  }
-  .tv-welcome-steps li {
-    margin-top: 14px;
   }
   .tv-welcome .tv-pair-card {
     padding: 18px 24px;
@@ -363,9 +312,6 @@
   .tv-welcome-description {
     font-size: 15px;
   }
-  .tv-welcome-steps {
-    display: none;
-  }
   .tv-welcome .tv-pair-card {
     width: 100%;
     max-width: 440px;
@@ -379,4 +325,75 @@
   .tv-welcome-footer > span + span {
     margin-top: 4px;
   }
+}
+
+@media (min-width: 701px) and (min-height: 501px) {
+  .tv-welcome.login {
+    background: #07071a url("../shared/tv/drawable-nodpi/encore.webp") center /
+      cover no-repeat;
+    padding: 3vh 5vw;
+  }
+  .tv-welcome-body {
+    max-width: 1680px;
+    margin: 0 auto;
+  }
+  .tv-welcome-copy h1 {
+    font-size: clamp(46px, 5.6vw, 106px);
+    font-weight: 750;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+  .tv-welcome-description {
+    font-size: clamp(14px, 1.4vw, 26px);
+    color: #dedbea;
+  }
+  .tv-welcome .tv-pair-card {
+    width: clamp(292px, 30vw, 480px);
+    padding: clamp(16px, 2vw, 32px);
+    background: linear-gradient(145deg, #44385c99, #17152de6);
+    border-color: #ffffff33;
+    box-shadow: 0 20px 60px #06051666;
+  }
+  .tv-welcome .tv-qr-frame {
+    width: min(23vw, 35vh, 330px);
+    height: min(23vw, 35vh, 330px);
+    padding: 8px;
+  }
+  .tv-welcome .tv-pair-hint,
+  .tv-welcome-footer,
+  .tv-password-fallback {
+    font-size: clamp(13px, 1vw, 18px);
+    color: #c9c6df;
+  }
+  .tv-welcome button.tv-refresh-qr {
+    background: #ffffff0d;
+    border-color: #ffffff33;
+    color: #f1ecff;
+  }
+  .tv-password-fallback {
+    border-color: #ffffff20;
+  }
+  .tv-server-state {
+    font-size: clamp(14px, 1.2vw, 21px);
+    color: #98e7cd;
+  }
+  .tv-welcome .tv-pair-code strong {
+    color: #fff;
+  }
+}
+.phone-pair > svg {
+  color: #6957cd;
+}
+.phone-pair h1 {
+  font-size: clamp(26px, 7vw, 34px);
+}
+.phone-pair strong {
+  display: block;
+  font: 650 36px/1.6 system-ui;
+  letter-spacing: 0.15em;
+  color: #5442ab;
+}
+.phone-pair .primary {
+  justify-content: center;
+  min-height: 50px;
 }

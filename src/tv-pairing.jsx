@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { api, acceptLogin } from "./api.js";
+import { api, acceptLogin, selectRoom } from "./api.js";
 import {
   Mic2,
   Smartphone,
@@ -8,9 +8,43 @@ import {
   Monitor,
   ArrowRight,
 } from "lucide-react";
+import { TvQr } from "./playback/tv-appearance.jsx";
 import "./tv-welcome.css";
 
-export function TvLoginQr({ onLogin, children }) {
+async function pairingRequest(path, body, token) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+  try {
+    return await api(
+      "/tv-pairing" + path,
+      body,
+      "POST",
+      false,
+      token,
+      controller.signal,
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function acknowledge(id, result) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await pairingRequest(
+        `/${id}/connected`,
+        { receipt: result.receipt },
+        result.token,
+      );
+      return;
+    } catch (error) {
+      if (error.status < 500) return;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}
+
+export function TvLoginQr({ onLogin, children, style }) {
   const handheld =
     location.pathname === "/play" &&
     window.matchMedia(
@@ -18,48 +52,48 @@ export function TvLoginQr({ onLogin, children }) {
     ).matches;
   const [pair, setPair] = useState(null),
     [error, setError] = useState("");
+  const [hint, setHint] = useState("");
   const [generation, setGeneration] = useState(0);
   useEffect(() => {
     let stopped = false,
       timer;
     setPair(null);
+    setHint("");
     setError("");
     async function start() {
       try {
-        const value = await api(
-          "/tv-pairing",
-          { origin: location.origin },
-          "POST",
-        );
+        const value = await pairingRequest("", {
+          origin: location.origin,
+          receipts: true,
+        });
         if (stopped) return;
         setPair(value);
-        const expires = Date.now() + value.expiresIn * 1000;
         async function poll() {
           try {
-            if (Date.now() >= expires) {
-              if (!stopped) setGeneration((n) => n + 1);
-              return;
-            }
-            const result = await api(
-              `/tv-pairing/${value.id}/check`,
-              { pollKey: value.pollKey },
-              "POST",
-            );
+            const result = await pairingRequest(`/${value.id}/check`, {
+              pollKey: value.pollKey,
+            });
             if (stopped) return;
-            if (result.status === "approved") {
-              acceptLogin(result.token);
+            if (result.status === "approved" && result.token) {
+              if (result.independent) selectRoom({ token: result.token });
+              else acceptLogin(result.token);
               onLogin();
+              if (result.receipt) void acknowledge(value.id, result);
               return;
             }
-            timer = setTimeout(poll, 3000);
+            setHint(result.scanned ? "已扫码，请在手机上确认登录" : "");
+            timer = setTimeout(poll, 1000);
           } catch (e) {
-            if (!stopped) {
-              setPair(null);
-              setError(e.message);
+            if (stopped) return;
+            if (e.status === 410 || e.status === 403) {
+              setGeneration((n) => n + 1);
+              return;
             }
+            setHint("连接中断，正在自动重试…");
+            timer = setTimeout(poll, 2000);
           }
         }
-        timer = setTimeout(poll, 3000);
+        timer = setTimeout(poll, 1000);
       } catch (e) {
         if (!stopped) setError(e.message);
       }
@@ -71,7 +105,7 @@ export function TvLoginQr({ onLogin, children }) {
     };
   }, [generation]);
   return (
-    <main className="tv-welcome login">
+    <main className="tv-welcome login" style={style}>
       <header className="tv-welcome-brand">
         <Mic2 size={24} />
         <strong>好好唱</strong>
@@ -80,7 +114,7 @@ export function TvLoginQr({ onLogin, children }) {
       <div className="tv-welcome-body">
         <section className="tv-welcome-copy">
           <div className="tv-server-state">
-            <Check size={16} /> 已连接家庭歌房 <span>{location.host}</span>
+            <Check size={16} /> 已连接家庭歌房
           </div>
           <h1>
             {handheld ? (
@@ -91,9 +125,9 @@ export function TvLoginQr({ onLogin, children }) {
               </>
             ) : (
               <>
-                把客厅，
+                今晚，
                 <br />
-                变成你的主场。
+                你是主唱。
               </>
             )}
           </h1>
@@ -106,35 +140,12 @@ export function TvLoginQr({ onLogin, children }) {
               </>
             ) : (
               <>
-                电视负责大画面，手机负责点歌。
+                手机扫码，核对六位连接码。
                 <br />
-                扫一扫，让今晚的第一首开始。
+                在手机上确认，电视自动进入歌房。
               </>
             )}
           </p>
-          <ol className="tv-welcome-steps">
-            <li>
-              <span>1</span>
-              <div>
-                <strong>手机扫描右侧二维码</strong>
-                <small>连接与电视相同的家庭网络</small>
-              </div>
-            </li>
-            <li>
-              <span>2</span>
-              <div>
-                <strong>核对连接码，确认登录</strong>
-                <small>首次连接，在手机输入歌房管理密码</small>
-              </div>
-            </li>
-            <li>
-              <span>3</span>
-              <div>
-                <strong>挑一首喜欢的，开唱</strong>
-                <small>电视自动进入歌房，手机继续点歌</small>
-              </div>
-            </li>
-          </ol>
           {/HaohaochangTV/.test(navigator.userAgent) && (
             <a className="tv-change-server" href="haohaochang://connection">
               更换服务器 <ArrowRight size={16} />
@@ -147,13 +158,11 @@ export function TvLoginQr({ onLogin, children }) {
         >
           <div className="tv-pair-card-title">
             <Smartphone size={22} />
-            <h2>
-              {handheld ? "也可用另一台手机扫码" : "手机扫码，电视一起登录"}
-            </h2>
+            <h2>{handheld ? "也可用另一台手机扫码" : "扫码登录电视"}</h2>
           </div>
           <div className="tv-qr-frame">
             {pair ? (
-              <img
+              <TvQr
                 src={pair.qr}
                 width="280"
                 height="280"
@@ -170,7 +179,9 @@ export function TvLoginQr({ onLogin, children }) {
             <span>连接码</span>
             <strong>{pair?.code || "······"}</strong>
           </div>
-          <p className="tv-pair-hint">请确认手机与电视显示的数字相同</p>
+          <p className="tv-pair-hint" role="status">
+            {hint || "请确认手机与电视显示的数字相同"}
+          </p>
           <button
             type="button"
             className="tv-refresh-qr"
@@ -190,69 +201,120 @@ export function TvLoginQr({ onLogin, children }) {
         </section>
       </div>
       <footer className="tv-welcome-footer">
-        <span>音乐留在 NAS，快乐留在客厅。</span>
-        <span>二维码到期自动更新 · 手机确认后自动进入</span>
+        <span>{location.host}</span>
+        <span>手机和电视请连接同一个家庭网络</span>
       </footer>
     </main>
   );
 }
 
 export function PhonePairing({ pair, done, onAuthRequired }) {
-  const [code, setCode] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
   const [id, approvalKey] = pair.split(".");
+  const [code, setCode] = useState("");
+  const [phase, setPhase] = useState("loading");
+  const [error, setError] = useState("");
+  const [action, setAction] = useState("info");
   useEffect(() => {
-    let live = true;
-    api(`/tv-pairing/${id}/info`, { approvalKey }, "POST")
-      .then((r) => {
-        if (live) setCode(r.code);
-      })
-      .catch((e) => {
-        if (live && e.status === 401) {
-          onAuthRequired();
+    let live = true,
+      timer;
+    const deadline = Date.now() + 20000;
+    async function request(action) {
+      try {
+        const result = await pairingRequest(`/${id}/${action}`, {
+          approvalKey,
+        });
+        if (!live) return;
+        if (result.code) setCode(result.code);
+        if (["connected", "delivered"].includes(result.status)) {
+          setPhase(result.status);
+          timer = setTimeout(() => done(), 1200);
           return;
         }
-        if (live) setError(e.message);
-      });
+        if (action === "info" && result.status !== "approved") {
+          setPhase("ready");
+          return;
+        }
+        setPhase("waiting");
+        if (Date.now() < deadline) {
+          timer = setTimeout(() => request("info"), 700);
+          return;
+        }
+        setError("还没收到电视回执，请查看电视或重新扫码。");
+      } catch (e) {
+        if (!live) return;
+        if (e.status === 401) return onAuthRequired();
+        if ((!e.status || e.status >= 500) && Date.now() < deadline) {
+          timer = setTimeout(() => request(action), 1200);
+          return;
+        }
+        setError(e.status ? e.message : "连接超时，请检查网络后重试。");
+      }
+      setPhase("error");
+      setAction("");
+    }
+    if (action) request(action);
     return () => {
       live = false;
+      clearTimeout(timer);
     };
-  }, [pair]);
-  async function approve() {
-    setBusy(true);
-    try {
-      await api(`/tv-pairing/${id}/approve`, { approvalKey }, "POST");
-      done();
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [pair, action]);
+
+  const complete = phase === "connected" || phase === "delivered";
   return (
     <div className="login">
-      <div className="login-card">
-        <h1>连接这台电视</h1>
-        <p>
-          请核对电视上的连接码：<strong>{code || "…"}</strong>
-        </p>
-        <p className="muted">
-          确认后电视进入当前歌房，你可以在手机上继续点歌。
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+      <div className="login-card phone-pair">
+        <Monitor size={36} />
+        <h1 role="status">
+          {phase === "connected"
+            ? "电视已登录"
+            : phase === "delivered"
+              ? "电视已领取凭据"
+              : phase === "waiting"
+                ? "等待电视回应"
+                : "连接这台电视"}
+        </h1>
+        {complete ? (
+          <p>即将进入手机点歌页…</p>
+        ) : (
+          <>
+            <p>
+              请核对电视上的连接码<strong>{code || "…"}</strong>
+            </p>
+            {error ? (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            ) : (
+              <p className="muted">确认后，电视和手机将进入同一歌房。</p>
+            )}
+            {error ? (
+              <button
+                className="primary"
+                onClick={() => {
+                  setError("");
+                  setPhase("loading");
+                  setAction("info");
+                }}
+              >
+                重新检查连接
+              </button>
+            ) : (
+              <button
+                className="primary"
+                disabled={phase !== "ready"}
+                onClick={() => {
+                  setPhase("waiting");
+                  setAction("approve");
+                }}
+              >
+                {phase === "waiting" ? "正在连接…" : "确认登录电视并点歌"}
+              </button>
+            )}
+            <button onClick={() => done()}>
+              {phase === "waiting" || error ? "先去点歌" : "取消，直接点歌"}
+            </button>
+          </>
         )}
-        <button
-          className="primary"
-          disabled={!code || busy || !!error}
-          onClick={approve}
-        >
-          {busy ? "正在连接…" : "确认登录电视并点歌"}
-        </button>
-        <button onClick={done}>取消，直接点歌</button>
       </div>
     </div>
   );

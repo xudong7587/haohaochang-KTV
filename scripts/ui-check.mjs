@@ -100,7 +100,7 @@ try {
   await page.locator(".stage-card").first().waitFor();
   await page.screenshot({ path: "test-results/ui/stage.png", fullPage: true });
   await page.getByRole("button", { name: "我要点歌", exact: true }).click();
-  await page.getByText("今晚，唱点开心的。").waitFor();
+  await page.getByRole("heading", { name: /^歌名点歌/ }).waitFor();
   await page
     .getByRole("button", { name: "点歌 " + titles[0], exact: true })
     .waitFor();

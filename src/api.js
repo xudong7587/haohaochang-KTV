@@ -26,10 +26,12 @@ export async function api(
   method = "GET",
   isAdmin = false,
   tokenOverride,
+  signal,
 ) {
   const binary = typeof Blob !== "undefined" && body instanceof Blob;
   const response = await fetch("/api" + url, {
     method,
+    signal,
     headers: {
       "Content-Type": binary
         ? body.type || "application/octet-stream"
@@ -60,6 +62,7 @@ export function setAdminToken(value) {
 export function acceptLogin(value) {
   roomToken = value;
   localStorage.setItem("roomToken", value);
+  sessionStorage.removeItem("controlRoomToken");
   sessionStorage.removeItem("adminToken");
   adminToken = "";
 }

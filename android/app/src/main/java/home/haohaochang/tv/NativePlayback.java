@@ -426,8 +426,11 @@ final class NativePlayback {
     if (player != null) player.setVideoScalingMode(portrait
         ? C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING
         : C.VIDEO_SCALING_MODE_SCALE_TO_FIT);
-    surface.setLayoutParams(
-        new FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER));
+    // A layout listener must not trigger another pass for the same video bounds.
+    if (surface.getLayoutParams().width != fittedWidth
+        || surface.getLayoutParams().height != fittedHeight)
+      surface.setLayoutParams(
+          new FrameLayout.LayoutParams(fittedWidth, fittedHeight, Gravity.CENTER));
     picture.setVisibility(
         foreground
                 && player != null

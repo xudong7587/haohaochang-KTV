@@ -1,10 +1,10 @@
-# NAS 安装与升级 · v1.1.6
+# NAS 安装与升级 · v1.1.7
 
 CPU 与 NPU 使用独立发布并验证的 `runtime-1.0.9`，Compose 已锁定镜像摘要；后续普通主程序更新仍不改写分离镜像标签。
 
-## 从 v1.1.5 升级到 v1.1.6
+## 从 v1.1.6 升级到 v1.1.7
 
-等当前任务完成，然后按下文「以后日常更新」更新 `ktv` 主程序。沿用 v1.1.5 的 Compose、管理密码、端口与目录。原生电视端同时覆盖安装 `haohaochang-tv-v1.1.6.apk` 即可使用新版歌房功能。已有 v1.1.5 PC 整理器可继续使用。
+等当前任务完成，然后按下文「以后日常更新」更新 `ktv` 主程序。沿用 v1.1.6 的 Compose、管理密码、端口与目录。原生电视端同时覆盖安装 `haohaochang-tv-v1.1.7.apk` 即可使用新版歌房功能。已有 v1.1.5 PC 整理器可继续使用。
 
 ## 选择配置
 
@@ -51,7 +51,7 @@ docker compose -f docker-compose.arm64.yaml up -d
 
 ## 首次安装
 
-从本版 Release 下载 `haohaochang-nas-v1.1.6.zip`。设置至少 6 位的管理密码，确认 `/data`、`/media`、`/download` 的映射后，按上面的命令启动。打开 `http://NAS-IP:端口/admin` 登录。
+从本版 Release 下载 `haohaochang-nas-v1.1.7.zip`。设置至少 6 位的管理密码，确认 `/data`、`/media`、`/download` 的映射后，按上面的命令启动。打开 `http://NAS-IP:端口/admin` 登录。
 
 三个容器均使用 host 网络，保留 PC 和 TV 自动发现；CPU／NPU 只监听本机 `127.0.0.1:18002`／`18001`。无需创建 Docker bridge 子网，也无需在路由器或防火墙开放分离端口。
 
@@ -76,4 +76,4 @@ ARM64 在两条命令的 `compose` 后都加上 `-f docker-compose.arm64.yaml`�
 
 模型优先复用 `data/separator/models`，否则使用 `data/models`；NPU 缓存优先复用 `data/npu/npu-cache`，否则使用 `data/npu-cache`。v1.0.7／v1.0.8 的任务继续使用 `data/separation/demucs` 和 `data/separation/openvino-npu`，不删除旧数据。
 
-在网页歌房的侧栏确认能打开「我的歌单」。如需试用「手机麦克风（实验性）」，手机与播放端需接入同一 Wi-Fi 或热点，并使用受信任的 HTTPS 歌房地址。
+在网页歌房的侧栏确认能打开「我的歌单」。更新电视端后，扫描登录二维码，在手机确认并检查电视是否自动进入歌房。

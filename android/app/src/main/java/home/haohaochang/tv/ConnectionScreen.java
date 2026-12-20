@@ -18,12 +18,12 @@ final class ConnectionScreen extends LinearLayout {
     private final Activity activity;
     private final Actions actions;
     private final LinearLayout card;
-    private final int ink=Color.rgb(245,241,255), muted=Color.rgb(182,172,199), accent=Color.rgb(208,185,255);
+    private final int ink=Color.rgb(245,241,255), muted=Color.rgb(182,172,199), accent=TvStyle.accent(getContext());
     ConnectionScreen(Activity activity,Actions actions,String heading,String description) {
         super(activity);this.activity=activity;this.actions=actions;
         boolean compact=getResources().getConfiguration().screenWidthDp<700;
         setOrientation(VERTICAL);setPadding(dp(compact?20:32),dp(20),dp(compact?20:32),dp(20));
-        setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(29,23,42),Color.rgb(13,12,20)}));
+        setBackground(new StageBackground());
         addView(text("好好唱  /  HOME KARAOKE",16,accent,true));
         LinearLayout body=new LinearLayout(activity);body.setGravity(Gravity.CENTER_VERTICAL);if(compact)body.setOrientation(VERTICAL);
         LayoutParams bodyParams=new LayoutParams(-1,0,1);bodyParams.topMargin=dp(18);bodyParams.bottomMargin=dp(18);addView(body,bodyParams);
@@ -32,7 +32,7 @@ final class ConnectionScreen extends LinearLayout {
         TextView subtitle=text(compact?"连接家庭歌房，在手机上点歌和播放。":"电视负责大画面，手机负责点歌。\n连上家庭歌房，就能扫码开唱。",compact?14:17,muted,false);subtitle.setPadding(0,dp(compact?8:18),0,dp(compact?16:26));hero.addView(subtitle);
         if(!compact)hero.addView(text("01  找到歌房    →    02  手机扫码    →    03  开唱",12,accent,false));
         ScrollView scroll=new ScrollView(activity);scroll.setFillViewport(false);body.addView(scroll,compact?new LayoutParams(-1,0,1):new LayoutParams(0,-1,1.15f));
-        card=new LinearLayout(activity);card.setOrientation(VERTICAL);card.setPadding(dp(26),dp(24),dp(26),dp(24));card.setBackground(surface(Color.rgb(35,29,47),Color.rgb(67,55,85)));scroll.addView(card,new ScrollView.LayoutParams(-1,-2));
+        card=new LinearLayout(activity);card.setOrientation(VERTICAL);card.setPadding(dp(26),dp(24),dp(26),dp(24));card.setBackground(surface(TvStyle.PANEL,TvStyle.BORDER));scroll.addView(card,new ScrollView.LayoutParams(-1,-2));
         card.addView(text(heading,25,ink,true));TextView summary=text(description,16,muted,false);summary.setPadding(0,dp(12),0,dp(16));card.addView(summary);
         addView(text(compact?"请与 NAS 连接同一个家庭网络":"手机与电视连接同一个家庭网络  ·  遥控器菜单键可打开设置",12,muted,false));
     }

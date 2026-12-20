@@ -66,18 +66,18 @@ python -m unittest discover -s separator -p test_protocol.py
 
 Python 协议测试需 fastapi==0.115.12、python-multipart==0.0.20 和 httpx，可在独立虚拟环境安装，无需模型或 GPU。浏览器与媒体测试使用临时目录和随机 localhost 端口。
 
-## 手机麦克风（实验性）
+## 电视扫码登录
 
-`POST /api/mic/ticket` 通过现有歌房认证签发短期一次性票据。播放端的接收票据绑定当前播放租约和私有会话密钥。`/api/mic/live` 的 WebSocket 只交换连接信令；客户端用 WebRTC host ICE 直连，并通过原有歌房租约限制同时出声的设备。外部 HTTPS 入口需允许这个 WebSocket 升级。部署至现有 NAS 时，媒体、曲库和分离容器仍由原来的映射与服务处理。
+手机核对连接码后调用 `approve`。电视使用私有 `pollKey` 查询，支持回执的客户端可以在确认后的 30 秒内重试领取同一歌房的凭据。电视进入歌房后用歌房身份和专属回执调用 `connected`，手机从 `info` 读取结果。旧电视只领取一次，手机显示「电视已领取凭据」。更换密码会清空所有配对。
 
 ```sh
-node --test tests/microphone.test.js
+node --test tests/tv-pairing.test.js
 npm run build
-node tests/microphone.browser.mjs
+node tests/tv-pairing.browser.mjs
 gradle -p android testDebugUnitTest lintDebug assembleDebug
 ```
 
-浏览器检查在 localhost 用模拟音频验证直连，Android 单元测试检查播放心跳和接收票据的一致性。手机权限、实际 Wi-Fi／热点连通性和从手机收音到电视扬声器的延迟需要在目标设备上检查。
+`shared/tv/drawable-nodpi` 中的 WebP 供 Android 和 Vite 共用。缺封面的歌曲按标题稳定选取备用图，不更改曲库。
 
 ## 本地中文歌词索引
 

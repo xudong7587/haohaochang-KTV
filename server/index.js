@@ -26,7 +26,6 @@ const server = app.listen(port, "0.0.0.0", () => {
   });
   server.on("close", () => discovery.stop());
 });
-service.attachMicrophone(server);
 
 let shuttingDown = false;
 async function shutdown() {

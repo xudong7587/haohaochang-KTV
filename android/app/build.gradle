@@ -2,13 +2,14 @@ plugins { id 'com.android.application' }
 android {
     namespace 'home.haohaochang.tv'
     compileSdk 36
+    sourceSets.main.res.srcDir '../../shared/tv'
     buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'home.haohaochang.tv'
         minSdk 23
         targetSdk 28
-        versionCode 46
-        versionName '1.1.6'
+        versionCode 47
+        versionName '1.1.7'
         manifestPlaceholders = [appLabel: '好好唱 KTV']
     }
     signingConfigs {
@@ -42,7 +43,6 @@ android {
 dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.11.0'
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-    implementation 'io.github.webrtc-sdk:android-prefixed-stripped:150.7871.08'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
 }

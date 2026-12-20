@@ -17,7 +17,6 @@ function createScopedRoom({
   store,
   cache,
   emit,
-  onLeaseChange,
   addJob,
   roomId,
   rooms,
@@ -294,9 +293,8 @@ function createScopedRoom({
       id,
       type: req.body.type,
       claim: req.body.claim,
-      micKey: req.body.micKey,
+      leaseKey: req.body.leaseKey,
     });
-    if (result.changed) onLeaseChange?.(roomId);
     if (result.freshClaim) {
       if (snapshot().queue.length && get("playback").paused)
         revise({ paused: false });
@@ -373,8 +371,6 @@ function createScopedRoom({
   return {
     snapshot,
     enqueue,
-    player: playerLease.snapshot,
-    ownsMicrophone: playerLease.ownsMicrophone,
     revoke: () => {
       playerLease.revoke();
       emit();
@@ -415,9 +411,6 @@ export function createRoom(options) {
   return {
     snapshot: (roomId) => scope(roomId).snapshot(),
     enqueue: (id, name, roomId) => scope(roomId).enqueue(id, name),
-    player: (roomId) => scopes.get(roomId)?.player(),
-    ownsMicrophone: (roomId, id, key) =>
-      scopes.get(roomId)?.ownsMicrophone(id, key),
     isPlaying: (id) => [...scopes.values()].some((room) => room.isPlaying(id)),
     revokePlayers: () => {
       for (const room of scopes.values()) room.revoke();

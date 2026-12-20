@@ -41,7 +41,6 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
   private final Actions actions;
   private final SharedPreferences preferences;
   private final RoomSession session;
-  private final NativeMicrophone microphone;
   private final NativePlayback player;
   private final NativeLyricsView lyrics;
   private final FrameLayout stage, footer;
@@ -101,7 +100,6 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
     setFocusable(false);
     session = new RoomSession(api, this);
-    microphone = connect ? new NativeMicrophone(activity, api, session.playerId, session.micKey) : null;
     session.deviceType = (getResources().getConfiguration().uiMode
         & android.content.res.Configuration.UI_MODE_TYPE_MASK)
         == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION ? "tv" : "web";
@@ -113,8 +111,10 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     addView(stage);
     player = new NativePlayback(activity, stage, this::nativeState);
     player.configure(api.server);
-    stageTitle = TvStyle.text(activity, "客厅的舞台，留给你", 24, TvStyle.INK);
-    stageTitle.setGravity(Gravity.CENTER);
+    stageTitle = TvStyle.text(activity, "选一首歌，开始今晚的演唱", 24, TvStyle.INK);
+    stageTitle.setBackground(new StageBackground());
+    stageTitle.setPadding(0, 0, 0, dp(40));
+    stageTitle.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
     stage.addView(stageTitle, new FrameLayout.LayoutParams(-1, -1));
     lyrics =
         new NativeLyricsView(
@@ -149,23 +149,23 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     brand.setGravity(Gravity.CENTER_VERTICAL);
     ImageView mark = new ImageView(activity);
     mark.setImageResource(R.drawable.icon);
-    brand.addView(mark, new LinearLayout.LayoutParams(dp(34), dp(34)));
+    brand.addView(mark, new LinearLayout.LayoutParams(dp(28), dp(28)));
     LinearLayout wordmark = new LinearLayout(activity);
     wordmark.setOrientation(LinearLayout.VERTICAL);
     wordmark.setPadding(dp(8), 0, 0, 0);
-    wordmark.addView(TvStyle.text(activity, "好好唱", 21, TvStyle.INK));
+    wordmark.addView(TvStyle.text(activity, "好好唱", 17, TvStyle.INK));
     TextView english = TvStyle.text(activity, "HOME KARAOKE", 6, TvStyle.MUTED);
     english.setLetterSpacing(.16f);
     wordmark.addView(english);
     brand.addView(wordmark);
     sidebar.addView(brand, new LinearLayout.LayoutParams(-1, dp(46)));
-    roomBadge = TvStyle.text(activity, "我的客厅\n已连接 · NAS", 10, TvStyle.MUTED);
+    roomBadge = TvStyle.text(activity, "家庭歌房", 10, TvStyle.MUTED);
     roomBadge.setGravity(Gravity.CENTER_VERTICAL);
     roomBadge.setPadding(dp(10), 0, dp(8), 0);
-    roomBadge.setLineSpacing(dp(5), 1);
-    roomBadge.setBackground(TvStyle.surface(activity, 0xff2b2339, 0xff211b2b, 9, 0x14e5d2ff));
+    roomBadge.setLineSpacing(0, 1);
+    roomBadge.setTextColor(TvPalette.current(activity).detail);
     sidebar.addView(roomBadge, new LinearLayout.LayoutParams(-1, dp(32)));
-    navCaption = TvStyle.text(activity, "发现你的下一首", 9, TvStyle.MUTED);
+    navCaption = TvStyle.text(activity, "点歌与播放", 9, TvStyle.MUTED);
     navCaption.setGravity(Gravity.CENTER_VERTICAL);
     navCaption.setPadding(dp(6), 0, 0, 0);
     sidebar.addView(navCaption, new LinearLayout.LayoutParams(-1, dp(22)));
@@ -193,22 +193,20 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     nowPlaying.setGravity(Gravity.CENTER_VERTICAL);
     footer.addView(nowPlaying);
     ImageView record = new ImageView(activity);
-    record.setImageDrawable(
-        new TvIcon(activity, "record", ColorStateList.valueOf(TvStyle.ACCENT), 24));
+    styleRecord(record);
     record.setPadding(dp(8), dp(8), dp(8), dp(8));
-    record.setBackground(TvStyle.surface(activity, 0xff4a3c60, 0xff2a2237, 24, 0x20e6d5ff));
     nowPlaying.addView(record, new LinearLayout.LayoutParams(dp(40), dp(40)));
     LinearLayout track = new LinearLayout(activity);
     track.setOrientation(LinearLayout.VERTICAL);
     track.setPadding(dp(10), 0, 0, 0);
     nowPlaying.addView(track, new LinearLayout.LayoutParams(0, -2, 1));
-    title = TvStyle.text(activity, "下一首，就唱你喜欢的", 14, TvStyle.INK);
-    title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+    title = TvStyle.text(activity, "还没有点歌", 14, TvStyle.INK);
+    title.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
     title.setSingleLine();
     title.setEllipsize(android.text.TextUtils.TruncateAt.END);
     title.setOnClickListener(v -> show("stage"));
     track.addView(title);
-    subtitle = TvStyle.text(activity, "点一首歌，开启今晚的好时光", 10, TvStyle.MUTED);
+    subtitle = TvStyle.text(activity, "从左侧选择歌名或歌星点歌", 10, TvStyle.MUTED);
     subtitle.setSingleLine();
     subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
     subtitle.setPadding(0, dp(5), 0, 0);
@@ -256,7 +254,6 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     TvStyle.iconOnly(fullscreen, "screen");
     controls.addView(fullscreen, new LinearLayout.LayoutParams(dp(44), -1));
     status = TvStyle.text(activity, "正在连接播放会话…", 13, TvStyle.INK);
-    status.setBackground(TvStyle.surface(activity, 0xfa362b46, 0xf5231c2e, 10, 0x25e4d4fa));
     status.setElevation(dp(3));
     status.setPadding(dp(12), dp(8), dp(12), dp(8));
     FrameLayout.LayoutParams statusParams =
@@ -267,7 +264,7 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     controlHint.setContentDescription("播放控制提示");
     controlHint.setGravity(Gravity.CENTER);
     controlHint.setPadding(dp(10), dp(6), dp(10), dp(6));
-    controlHint.setBackground(TvStyle.surface(activity, 0xfa42354f, 0xfa2b2336, 8, 0x30eadcff));
+    styleHints();
     controlHint.setElevation(dp(3));
     controlHint.setVisibility(GONE);
     controlHint.setFocusable(false);
@@ -293,7 +290,7 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
   private Button nav(String text, String page) {
     Button button = TvStyle.button(activity, text, text, () -> show(page));
     button.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-    button.setTextSize(12);
+    button.setTextSize(11.5f);
     button.setPadding(dp(9), 0, dp(6), 0);
     TvStyle.icon(
         button,
@@ -337,13 +334,44 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     return group;
   }
 
+  private void styleRecord(ImageView record) {
+    TvPalette p = TvPalette.current(activity);
+    record.setImageDrawable(new TvIcon(activity, "record", ColorStateList.valueOf(p.secondary), 24));
+    record.setBackground(TvStyle.surface(activity, TvStyle.tint(activity, .19f),
+        TvStyle.tint(activity, .06f), 24, 0x20ffffff));
+  }
+
+  void applyPalette() {
+    roomBadge.setTextColor(TvPalette.current(activity).detail);
+    styleRecord((ImageView) nowPlaying.getChildAt(0));
+    TvStyle.primary(pause);
+    TvStyle.iconOnly(vocal, "mic");
+    TvStyle.iconOnly(next, "next");
+    TvStyle.iconOnly(fullscreen, full ? "exit" : "screen");
+    TvStyle.iconOnly(lyricToggle, "lyrics");
+    TvStyle.iconOnly(reset, "reset");
+    for (LinearLayout group : new LinearLayout[] {leftAdjust, rightAdjust})
+      for (int i = 0; i < group.getChildCount(); i++) TvStyle.subtle((Button) group.getChildAt(i));
+    styleHints();
+    overlay.applyPalette();
+    catalogue.applyPalette();
+    layoutRoom();
+    updateControls();
+  }
+
+  private void styleHints() {
+    status.setBackground(TvStyle.surface(activity, TvStyle.tint(activity, .16f), TvStyle.PANEL, 10, 0x25ffffff));
+    controlHint.setBackground(TvStyle.surface(activity, TvStyle.tint(activity, .24f),
+        TvStyle.tint(activity, .09f), 8, 0x30ffffff));
+  }
+
   private void layoutRoom() {
     if (layoutWidth > 0 && layoutWidth < dp(900)) {
       layoutCompact();
       return;
     }
     catalogue.compact(false);
-    title.setTextSize(14);
+    title.setTextSize(12);
     subtitle.setTextSize(10);
     LinearLayout mainControls = (LinearLayout) controls.getChildAt(3);
     LinearLayout.LayoutParams center = new LinearLayout.LayoutParams(dp(148), -1);
@@ -357,16 +385,19 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     fullscreen.setLayoutParams(new LinearLayout.LayoutParams(dp(44), -1));
     sidebar.setOrientation(LinearLayout.VERTICAL);
     sidebar.setPadding(dp(12), dp(12), dp(12), dp(10));
-    boolean shortSidebar = layoutHeight > 0 && layoutHeight < dp(580);
+    boolean shortSidebar = layoutHeight > 0 && layoutHeight < dp(630);
     for (int i = 0; i < sidebar.getChildCount(); i++) {
       View child = sidebar.getChildAt(i);
-      child.setVisibility(shortSidebar && child == navCaption ? GONE : VISIBLE);
+      boolean hide = shortSidebar && (child == navCaption
+          || (child == roomBadge && layoutHeight < dp(540))
+          || (i == 0 && layoutHeight < dp(506)));
+      child.setVisibility(hide ? GONE : VISIBLE);
       if (child instanceof Button) {
         Button button = (Button) child;
-        button.setBackground(TvStyle.focus(activity));
-        button.setTextColor(TvStyle.ink());
+        button.setBackground(TvStyle.navigation(activity));
+        button.setTextColor(TvStyle.navigationInk(activity));
         TvStyle.restoreSideIcon(button);
-        button.setTextSize(12);
+        button.setTextSize(11.5f);
         button.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         button.setPadding(dp(9), 0, dp(6), 0);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(shortSidebar && button != settings ? 27 : 34));
@@ -779,7 +810,8 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
             break;
           }
         }
-        focusContent();
+        if (catalogue.isShown()) catalogue.enterFromSidebar();
+        else focusContent();
       } else if (key == KeyEvent.KEYCODE_DPAD_DOWN || key == KeyEvent.KEYCODE_DPAD_UP) {
         List<View> buttons = new ArrayList<>();
         collectButtons(sidebar, buttons);
@@ -897,14 +929,14 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     pause.setContentDescription(paused() ? "播放" : "暂停");
     lyricToggle.setSelected(lyricsVisible);
     lyricToggle.setContentDescription(lyricsVisible ? "隐藏歌词" : "显示歌词");
-    title.setText(has ? current.optString("title") : "下一首，就唱你喜欢的");
+    title.setText(has ? current.optString("title") : "还没有点歌");
     subtitle.setText(
         has
             ? current.optString("artist")
                 + " · "
                 + (current.optBoolean("ambient") ? "随机播放 · " : "")
                 + voice
-            : "点一首歌，开启今晚的好时光");
+            : "从左侧选择歌名或歌星点歌");
     long offset = playback.optLong("lyricsOffsetMs");
     offsetLabel.setText(
         offset == 0
@@ -945,6 +977,8 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
     current = nextEntry;
     playback = state.optJSONObject("playback");
     if (playback == null) playback = new JSONObject();
+    if (current == null && stageTitle.getBackground() instanceof StageBackground)
+      stageTitle.setBackgroundResource(R.drawable.encore);
     if (!before.equals(after)) {
       player.stop();
       mediaEntry = "";
@@ -953,9 +987,12 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
       error = "";
       lyrics.lyrics(new LyricsTimeline(""), 0, 0, 0xffffd66e, 48, "sans-serif");
       stageTitle.setVisibility(VISIBLE);
+      if (current != null && !(stageTitle.getBackground() instanceof StageBackground))
+        stageTitle.setBackground(new StageBackground());
+      stageTitle.setGravity(current == null ? Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM : Gravity.CENTER);
       stageTitle.setText(
           current == null
-              ? "客厅的舞台，留给你"
+              ? "选一首歌，开始今晚的演唱"
               : current.optString("title") + "\n" + current.optString("artist"));
     }
     lyrics.offset(lyricBaseOffset + playback.optLong("lyricsOffsetMs") / 1000.0);
@@ -1010,7 +1047,6 @@ final class NativeRoom extends FrameLayout implements RoomSession.Listener, Auto
   public void permission(boolean allowed) {
     boolean recovered = allowed && foreground && !lease;
     lease = allowed && foreground;
-    if (microphone != null) microphone.active(lease);
     if (recovered) {
       error = "";
       lastStatus = "";

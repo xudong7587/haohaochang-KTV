@@ -33,6 +33,8 @@ public final class MainActivity extends Activity {
   private FrameLayout root;
   private NativeRoom room;
   private RoomApi connectionApi;
+  private AlertDialog passwordDialog;
+  private TvSettings menuDialog;
   private SharedPreferences preferences;
 
   private LanDiscovery discovery;
@@ -82,6 +84,8 @@ public final class MainActivity extends Activity {
   }
 
   private void reset() {
+    if (menuDialog != null) menuDialog.dismiss();
+    if (passwordDialog != null) passwordDialog.dismiss();
     generation++;
     handler.removeCallbacksAndMessages(null);
     if (discovery != null) {
@@ -225,6 +229,8 @@ public final class MainActivity extends Activity {
   }
 
   private void openRoom(RoomApi api) {
+    if (menuDialog != null) menuDialog.dismiss();
+    if (passwordDialog != null) passwordDialog.dismiss();
     generation++;
     handler.removeCallbacksAndMessages(null);
     connectionApi = null;
@@ -269,7 +275,7 @@ public final class MainActivity extends Activity {
     ImageView qr = new ImageView(this);
     qr.setContentDescription("电视连接二维码");
     panel.addView(qr, new LinearLayout.LayoutParams(dp(220), dp(220)));
-    TextView code = TvStyle.text(this, "正在生成二维码…", 16, TvStyle.ACCENT);
+    TextView code = TvStyle.text(this, "正在生成二维码…", 16, TvStyle.accent(this));
     code.setPadding(0, dp(8), 0, dp(12));
     panel.addView(code);
     LinearLayout buttons = new LinearLayout(this);
@@ -284,20 +290,64 @@ public final class MainActivity extends Activity {
     LinearLayout.LayoutParams changeParams = new LinearLayout.LayoutParams(dp(120), dp(44));
     changeParams.leftMargin = dp(12);
     buttons.addView(change, changeParams);
-    if (!isTelevision()) {
+    // Some TV boxes advertise a normal Android UI despite using a large screen.
+    if (isTelevision() || getResources().getConfiguration().screenWidthDp >= 900) {
+      panel.removeAllViews();
+      panel.setOrientation(LinearLayout.HORIZONTAL);
+      panel.setBackgroundResource(R.drawable.encore);
+      LinearLayout intro = new LinearLayout(this);
+      intro.setOrientation(LinearLayout.VERTICAL);
+      intro.setPadding(dp(24), 0, dp(16), 0);
+      panel.addView(intro, new LinearLayout.LayoutParams(0, -2, 1));
+      TextView brand = TvStyle.text(this, "好好唱   /   HOME KARAOKE", 13, TvStyle.accent(this));
+      brand.setLetterSpacing(.09f);
+      intro.addView(brand);
+      title.setText("今晚，\n你是主唱。");
+      title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+      title.setTextSize(getResources().getConfiguration().screenWidthDp >= 900 ? 44 : 32);
+      title.setPadding(0, dp(18), 0, 0);
+      intro.addView(title);
+      hint.setText("手机扫码，核对六位连接码。\n在手机上确认，电视自动进入歌房。");
+      hint.setLineSpacing(dp(5), 1);
+      hint.setPadding(0, dp(14), 0, dp(26));
+      intro.addView(hint);
+      buttons.removeView(refresh);
+      ((LinearLayout.LayoutParams) password.getLayoutParams()).leftMargin = 0;
+      intro.addView(buttons);
+      LinearLayout card = new LinearLayout(this);
+      card.setGravity(Gravity.CENTER);
+      card.setOrientation(LinearLayout.VERTICAL);
+      card.setPadding(dp(12), dp(20), dp(12), dp(12));
+      card.setBackground(TvStyle.surface(this, 0xca302848, 0xae16152e, 22, 0x40e0d3ff));
+      int side = Math.min(252, Math.min(getResources().getConfiguration().screenWidthDp / 4,
+          Math.max(148, getResources().getConfiguration().screenHeightDp - 210)));
+      LinearLayout.LayoutParams frame = new LinearLayout.LayoutParams(dp(side + 60), -2);
+      frame.rightMargin = dp(24);
+      panel.addView(card, frame);
+      TvPalette.current(this).styleQr(qr, 12, 7);
+      card.addView(qr, new LinearLayout.LayoutParams(dp(side), dp(side)));
+      code.setGravity(Gravity.CENTER);
+      code.setTextSize(18);
+      code.setTextColor(TvStyle.INK);
+      code.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+      card.addView(code, new LinearLayout.LayoutParams(-1, dp(64)));
+      card.addView(refresh, new LinearLayout.LayoutParams(dp(148), dp(42)));
+    } else {
       title.setText("连接家庭歌房");
       hint.setText("使用 NAS 管理密码登录，也可以用另一台手机扫码确认。");
       buttons.setOrientation(LinearLayout.VERTICAL);
       for (int i = 0; i < buttons.getChildCount(); i++)
         buttons.getChildAt(i).setLayoutParams(new LinearLayout.LayoutParams(dp(220), dp(44)));
-      password.post(password::performClick);
+      password.post(() -> {
+        if (!stale(current) && passwordDialog == null) password.performClick();
+      });
     }
     refresh.requestFocus();
     executor.execute(
         () -> {
           try {
             JSONObject data =
-                (JSONObject) api.json("/api/tv-pairing", RoomApi.object("origin", server));
+                (JSONObject) api.json("/api/tv-pairing", RoomApi.object("origin", server, "receipts", true));
             String image = data.getString("qr");
             byte[] bytes = Base64.decode(image.substring(image.indexOf(',') + 1), Base64.DEFAULT);
             android.graphics.Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
@@ -305,7 +355,7 @@ public final class MainActivity extends Activity {
                 () -> {
                   if (stale(current)) return;
                   qr.setImageBitmap(bitmap);
-                  code.setText("请核对连接码：" + data.optString("code"));
+                  code.setText("连接码   " + data.optString("code"));
                   pollPair(api, data, current, code);
                 });
           } catch (Exception error) {
@@ -332,18 +382,51 @@ public final class MainActivity extends Activity {
                   if (stale(current)) return;
                   if (data.optString("status").equals("approved")) {
                     api.token = data.optString("token");
-                    preferences.edit().putString("token:" + server, api.token).apply();
+                    if (api.token.isEmpty()) {
+                      status.setText("登录凭据无效，请刷新二维码");
+                      return;
+                    }
+                    if (!data.optBoolean("independent"))
+                      preferences.edit().putString("token:" + server, api.token).apply();
                     openRoom(api);
-                  } else handler.postDelayed(() -> pollPair(api, pair, current, status), 2000);
+                    if (data.has("receipt"))
+                      executor.execute(() -> acknowledge(api, pair, data));
+                  } else {
+                    status.setText((data.optBoolean("scanned") ? "已扫码，请确认   " : "连接码   ")
+                        + pair.optString("code"));
+                    handler.postDelayed(() -> pollPair(api, pair, current, status), 1000);
+                  }
                 });
           } catch (Exception error) {
             handler.post(
                 () -> {
                   if (stale(current)) return;
-                  status.setText(RoomSession.message(error) + "，请选择刷新二维码。");
+                  if (error instanceof RoomApi.Failure && ((RoomApi.Failure) error).status == 410) {
+                    if (passwordDialog != null && passwordDialog.isShowing()) {
+                      status.setText("二维码已过期，请刷新");
+                      return;
+                    }
+                    pair();
+                    return;
+                  }
+                  status.setText("正在重连   " + pair.optString("code"));
+                  handler.postDelayed(() -> pollPair(api, pair, current, status), 2000);
                 });
           }
         });
+  }
+
+  private void acknowledge(RoomApi api, JSONObject pair, JSONObject data) {
+    for (int attempt = 0; attempt < 3; attempt++) {
+      try {
+        api.json("/api/tv-pairing/" + pair.optString("id") + "/connected",
+            RoomApi.object("receipt", data.optString("receipt")));
+        return;
+      } catch (Exception error) {
+        if (error instanceof RoomApi.Failure && ((RoomApi.Failure) error).status < 500) return;
+        if (attempt < 2) SystemClock.sleep(750);
+      }
+    }
   }
 
   private void password() {
@@ -360,6 +443,10 @@ public final class MainActivity extends Activity {
             .setNegativeButton("取消", null)
             .setPositiveButton("登录", null)
             .create();
+    passwordDialog = dialog;
+    dialog.setOnDismissListener(d -> {
+      if (passwordDialog == dialog) passwordDialog = null;
+    });
     dialog.setOnShowListener(
         d ->
             dialog
@@ -474,28 +561,33 @@ public final class MainActivity extends Activity {
   }
 
   private void menu() {
-    new AlertDialog.Builder(this)
-        .setTitle((room == null ? "好好唱设置" : room.roomName()) + " · " + BuildConfig.VERSION_NAME)
-        .setItems(
-            new String[] {"检查更新", "重试当前播放", "播放信息", "返回家庭默认歌房", "连接设置", "重新自动发现", "退出歌房登录", "独立歌房 / 输入号码加入"},
-            (d, w) -> {
-              if (w == 0) updater.check();
-              else if (w == 1 && room != null) room.retry();
-              else if (w == 2 && room != null) room.diagnostics();
-              else if (w == 3) connect(server);
-              else if (w == 4) settings();
-              else if (w == 5) discover();
-              else if (w == 6) {
-                preferences.edit().remove("token:" + server).apply();
-                connect(server);
-              } else if (w == 7) {
-                reset();
-                connectionApi = new RoomApi(server, preferences.getString("token:" + server, ""));
-                chooseRoom(connectionApi);
-              }
-            })
-        .setNegativeButton("关闭", null)
-        .show();
+    if (menuDialog != null && menuDialog.isShowing()) return;
+    TvSettings panel = new TvSettings(this, room == null ? "好好唱" : room.roomName(), () -> {
+      if (room != null) room.applyPalette();
+    });
+    menuDialog = panel;
+    if (room != null) {
+      panel.item(TvSettings.Section.PLAYBACK, "播放信息", "查看音轨、画面和播放状态", room::diagnostics);
+      panel.item(TvSettings.Section.PLAYBACK, "重试当前播放", "从当前位置重新载入歌曲", room::retry);
+      panel.item(TvSettings.Section.ROOM, "独立歌房", "进入我的歌房，或输入号码加入", () -> {
+        reset();
+        connectionApi = new RoomApi(server, preferences.getString("token:" + server, ""));
+        chooseRoom(connectionApi);
+      });
+      panel.item(TvSettings.Section.ROOM, "返回家庭默认歌房", "连接家庭共用的歌单", () -> connect(server));
+      panel.item(TvSettings.Section.ROOM, "退出歌房登录", "下次进入需要重新登录", () -> {
+        preferences.edit().remove("token:" + server).apply();
+        connect(server);
+      });
+    }
+    panel.item(TvSettings.Section.DEVICE, "连接设置", "修改歌房服务器地址", this::settings);
+    panel.item(TvSettings.Section.DEVICE, "重新自动发现", "搜索同一网络中的歌房", this::discover);
+    panel.item(TvSettings.Section.DEVICE, "检查更新", "当前版本 " + BuildConfig.VERSION_NAME, updater::check);
+    panel.setOnDismissListener(d -> {
+      if (menuDialog == panel) menuDialog = null;
+      if (!destroyed) immersive();
+    });
+    panel.show();
   }
 
   @Override

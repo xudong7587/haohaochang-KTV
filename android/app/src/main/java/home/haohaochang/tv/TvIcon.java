@@ -35,10 +35,17 @@ final class TvIcon extends Drawable {
     canvas.scale(edge / 24f, edge / 24f);
     paint.setColor(colors.getColorForState(getState(), colors.getDefaultColor()));
     switch (name) {
-      case "sort":
-        line(canvas, 4, 6, 20, 6);
-        line(canvas, 7, 12, 17, 12);
-        line(canvas, 10, 18, 14, 18);
+      case "palette":
+        canvas.drawCircle(9, 8, 5, paint);
+        canvas.drawCircle(15, 8, 5, paint);
+        canvas.drawCircle(12, 15, 5, paint);
+        break;
+      case "shuffle":
+        path(canvas, 3, 6, 7, 6, 10, 9.5f);
+        path(canvas, 14, 14.5f, 17, 18, 21, 18);
+        path(canvas, 3, 18, 7, 18, 17, 6, 21, 6);
+        path(canvas, 18, 3, 21, 6, 18, 9);
+        path(canvas, 18, 15, 21, 18, 18, 21);
         break;
       case "trash":
         line(canvas, 4, 6, 20, 6);

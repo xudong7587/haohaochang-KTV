@@ -5,7 +5,7 @@ export function usePlayerLease({ request, token, type = "web", activePlayer }) {
     () =>
       `player-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
   );
-  const [micKey] = useState(() =>
+  const [leaseKey] = useState(() =>
     globalThis.crypto?.getRandomValues
       ? Array.from(
           globalThis.crypto.getRandomValues(new Uint8Array(16)),
@@ -39,7 +39,7 @@ export function usePlayerLease({ request, token, type = "web", activePlayer }) {
         const result = await Promise.race([
           latestRequest.current(
             "/player/heartbeat",
-            { id: playerId, type, claim: claiming, micKey },
+            { id: playerId, type, claim: claiming, leaseKey },
             "POST",
           ),
           new Promise((_, reject) => {
@@ -110,5 +110,5 @@ export function usePlayerLease({ request, token, type = "web", activePlayer }) {
       );
     }
   }, [activePlayer?.id, activePlayer?.revision]);
-  return { playerId, lease, leaseError, micKey };
+  return { playerId, lease, leaseError };
 }

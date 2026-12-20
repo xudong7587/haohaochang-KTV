@@ -48,6 +48,29 @@ try {
   });
   const phone = await phoneContext.newPage();
   phone.on("pageerror", (e) => errors.push(e.message));
+  // Lose both a waiting request and the first successful token response.
+  let interrupted = false,
+    lostToken = false,
+    lostReceipt = false;
+  await tv.route("**/tv-pairing/*/check", async (route) => {
+    if (!interrupted) {
+      interrupted = true;
+      return route.abort();
+    }
+    const response = await route.fetch();
+    if (!lostToken && (await response.json()).status === "approved") {
+      lostToken = true;
+      return route.abort();
+    }
+    await route.fulfill({ response });
+  });
+  await tv.route("**/tv-pairing/*/connected", async (route) => {
+    if (!lostReceipt) {
+      lostReceipt = true;
+      return route.abort();
+    }
+    await route.continue();
+  });
   await phone.goto(pairingUrl);
   assert.equal(
     await phone.evaluate(() => localStorage.getItem("roomToken")),
@@ -56,6 +79,9 @@ try {
   await phone.getByLabel("管理密码").fill("pair-test-password");
   await phone.getByRole("button", { name: "进入好好唱" }).click();
   await phone.getByRole("button", { name: "确认登录电视并点歌" }).click();
+  await phone.getByText("等待电视回应").waitFor();
+  await phone.getByText("电视已登录").waitFor();
+  assert.ok(interrupted && lostToken && lostReceipt);
   await phone.getByText("今晚，唱点开心的。", { exact: true }).waitFor();
   await tv.getByRole("button", { name: "音乐现场", exact: true }).waitFor();
   assert.equal(
@@ -85,6 +111,51 @@ try {
   await phone.goto(pairingUrl);
   await phone.getByRole("button", { name: "确认登录电视并点歌" }).click();
   await tv.getByRole("button", { name: "音乐现场", exact: true }).waitFor();
+  await phone.getByText("电视已登录").waitFor();
+  await phone.getByText("今晚，唱点开心的。", { exact: true }).waitFor();
+  assert.equal(await phone.getByText(/手机麦克风/).count(), 0);
+  // A QR scanned within a private room must never grant the default room token.
+  const privateRoom = await (
+    await phone.request.post(base + "/api/rooms", {
+      headers: { Authorization: "Bearer " + service.store.get("roomToken") },
+    })
+  ).json();
+  await phone.goto(base + "/control#" + privateRoom.token);
+  await phone.getByText("今晚，唱点开心的。", { exact: true }).waitFor();
+  await phone.setViewportSize({ width: 320, height: 640 });
+  await tv.evaluate(() => localStorage.removeItem("roomToken"));
+  await tv.goto(base + "/play");
+  await tv.getByAltText("扫码登录电视并点歌").waitFor();
+  await phone.goto(pairingUrl);
+  const confirm = phone.getByRole("button", { name: "确认登录电视并点歌" });
+  await confirm.waitFor();
+  assert.ok(
+    await phone.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await confirm.click();
+  await phone.getByText("电视已登录").waitFor();
+  await tv.locator(".room").filter({ hasText: privateRoom.code }).waitFor();
+  assert.equal(
+    await tv.evaluate(() => localStorage.getItem("roomToken")),
+    null,
+  );
+  await tv.locator(".scan-card img").waitFor();
+  for (const [width, height] of [
+    [960, 540],
+    [1280, 720],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await tv.setViewportSize({ width, height });
+    const qr = await tv.locator(".scan-card img").boundingBox();
+    const bar = await tv.locator(".player-bar").boundingBox();
+    assert.ok(
+      qr.y >= 0 && qr.y + qr.height <= bar.y,
+      "QR must fit above controls at " + width,
+    );
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS TV/phone QR login, no TV admin password, persistent room login, modal/page/root back handling",
