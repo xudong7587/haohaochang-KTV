@@ -142,8 +142,22 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
       @Override
       protected void layoutChildren() {
         super.layoutChildren();
-        // GridView can recycle or reset activated cards during a later layout.
-        if (grid != null) highlightCards();
+        if (grid == null) return;
+        // A native layout may restore an old row. Correct it before this frame
+        // is drawn, including cards still attached by only a few pixels.
+        if (hasFocus() && !isInTouchMode() && selectedPosition < rows.length()
+            && getChildCount() > 0) {
+          if (getChildAt(selectedPosition - getFirstVisiblePosition()) == null) {
+            super.setSelection(selectedPosition);
+            super.layoutChildren();
+          }
+          View card = getChildAt(selectedPosition - getFirstVisiblePosition());
+          if (card != null && card.getHeight() <= getHeight()) {
+            int delta = revealDelta(card.getTop(), card.getBottom());
+            if (delta != 0) scrollListBy(delta);
+          }
+        }
+        highlightCards();
       }
 
       @Override
@@ -379,7 +393,6 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     View anchor = grid.getChildAt(0);
     if (anchor == null) {
       grid.setSelection(selectedPosition);
-      grid.post(this::highlightCards);
       return;
     }
     View target = grid.getChildAt(selectedPosition - first);
@@ -391,33 +404,20 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     int targetBottom = targetTop + (target != null ? target.getHeight() : anchor.getHeight());
     // The grid draws into its padding (clipToPadding=false). A card is fully
     // visible until it crosses the actual viewport edge, including that area.
-    int delta = targetTop < 0 ? targetTop : Math.max(0, targetBottom - grid.getHeight());
+    int delta = revealDelta(targetTop, targetBottom);
     if (delta != 0) {
       int scrollLimit = grid.getHeight() - grid.getPaddingTop() - grid.getPaddingBottom() - 1;
       if (Math.abs(delta) > scrollLimit) grid.setSelection(selectedPosition);
       else grid.scrollListBy(delta);
-      grid.post(this::highlightCards);
     }
     highlightCards();
   }
 
-  private boolean cardOutsideViewport() {
-    return grid.hasFocus() && !grid.isInTouchMode() && selectedPosition < rows.length()
-        && grid.getChildCount() > 0
-        && grid.getChildAt(selectedPosition - grid.getFirstVisiblePosition()) == null;
-  }
-
-  private final Runnable restoreCard = this::restoreVisibleCard;
-
-  private void restoreVisibleCard() {
-    if (cardOutsideViewport()) grid.setSelection(selectedPosition);
+  private int revealDelta(int top, int bottom) {
+    return top < 0 ? top : Math.max(0, bottom - grid.getHeight());
   }
 
   private void highlightCards() {
-    // A pending native selection can move the viewport after a burst of D-pad keys.
-    // Wait until layout finishes and use the latest key position.
-    grid.removeCallbacks(restoreCard);
-    if (cardOutsideViewport()) grid.post(restoreCard);
     for (int i = 0; i < grid.getChildCount(); i++)
       grid.getChildAt(i)
           .setActivated(grid.hasFocus() && grid.getFirstVisiblePosition() + i == selectedPosition);

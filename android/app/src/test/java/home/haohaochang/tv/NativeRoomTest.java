@@ -362,12 +362,14 @@ public class NativeRoomTest {
     // Simulate GridView laying out an older selection after the last key.
     grid.setSelection(0);
     layout(3840, 2160);
-    drain();
-    layout(3840, 2160);
     assertEquals(8 * columns, currentCard(grid));
     for (int i = 0; i < 7; i++) press(KeyEvent.KEYCODE_DPAD_UP);
     layout(3840, 2160);
-    drain();
+    assertEquals(columns, currentCard(grid));
+    // Keep the selected view attached, with only its bottom edge visible.
+    View card = grid.getChildAt(columns - grid.getFirstVisiblePosition());
+    grid.scrollListBy(card.getBottom() - 4);
+    grid.requestLayout();
     layout(3840, 2160);
     assertEquals(columns, currentCard(grid));
   }
@@ -376,6 +378,9 @@ public class NativeRoomTest {
     int active = -1;
     for (int i = 0; i < grid.getChildCount(); i++) {
       if (grid.getChildAt(i).isActivated()) {
+        View card = grid.getChildAt(i);
+        assertTrue("Focus clipped at top: " + card.getTop(), card.getTop() >= 0);
+        assertTrue("Focus clipped at bottom", card.getBottom() <= grid.getHeight());
         assertEquals(-1, active);
         active = grid.getFirstVisiblePosition() + i;
       }
