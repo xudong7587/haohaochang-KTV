@@ -1,11 +1,15 @@
-# 好好唱使用手册 · v1.1.7
+# 好好唱使用手册 · v1.1.7 · Android v1.1.7.1
 
 CPU 与 NPU 使用独立发布并验证的 `runtime-1.0.9`，Compose 已锁定镜像摘要；后续普通主程序更新仍不改写分离镜像标签。
 
-## v1.1.7 升级操作
+## Android v1.1.7.1 补丁
+
+电视端 v1.1.7 可在「设置 → 设备 → 检查更新」安装补丁，也可下载下方 APK 直接覆盖。已运行 v1.1.7 的 NAS、PC 整理器和分离服务无需更新。首次安装所需的其他文件见 [v1.1.7 完整版](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7)。
+
+## 从旧版升级至 v1.1.7 和 Android v1.1.7.1
 
 1. 已运行 v1.1.6 且使用当前 Compose 的 NAS，待整理任务完成后执行 `docker compose pull ktv` 与 `docker compose up -d --no-deps ktv`。ARM64 在两条命令的 `compose` 后加 `-f docker-compose.arm64.yaml`。首次安装请下载 `haohaochang-nas-v1.1.7.zip`。从更早版本升级时请先核对 [更新记录](https://github.com/xudong7587/haohaochang-KTV/blob/v1.1.7/CHANGELOG.md)。
-2. 从 [GitHub Release](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7) 下载正式签名的 `haohaochang-tv-v1.1.7.apk`。覆盖安装会保留 NAS 地址和登录。旧版请手动覆盖一次。此后可从「设置 → 设备 → 检查更新」下载 GitHub 正式版并确认安装。使用「我的歌单」需要配套的 NAS 主程序。
+2. 从 [GitHub Release](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7.1) 下载正式签名的 `haohaochang-tv-v1.1.7.1.apk`。覆盖安装会保留 NAS 地址和登录。旧版请手动覆盖一次。此后可从「设置 → 设备 → 检查更新」下载 GitHub 正式版并确认安装。使用「我的歌单」需要配套的 NAS 主程序。
 3. 已用 v1.1.6 的 PC 整理器可继续使用。新安装可下载 `haohaochang-resource-ai-v1.1.7.zip`。升级时退出整理器后覆盖程序文件，保留 `worker.json`、`runtime`、`.venv` 和 `data`。配套重命名工具是 `haohaochang-preprocess-v1.1.7.zip`。
 
 ## v1.1.4 更新要点
@@ -50,7 +54,7 @@ CPU 与 NPU 使用独立发布并验证的 `runtime-1.0.9`，Compose 已锁定�
 
 新打开的播放端取得播放权后会恢复已点歌曲；之后手动暂停会保持暂停，普通心跳不会自动恢复。无人点歌时按歌房保存随机轮次，曲库内可播放的原唱先播遍再循环，最近七天入库的歌曲抽取权重更高。浏览器如果阻止有声自动播放，仍需点击一次播放。
 
-PC 和网页的应用内更新／热更新入口仍处于隐藏状态。PC 等待任务结束并点击“退出整理器”，从 [Release](https://github.com/xudong7587/haohaochang-KTV/releases/latest) 下载并解压 `haohaochang-resource-ai-v1.1.7.zip`，覆盖原目录，保留 `worker.json`、`runtime`、`.venv` 和 `data`，再运行 `start.cmd`。
+PC 和网页的应用内更新／热更新入口仍处于隐藏状态。PC 等待任务结束并点击“退出整理器”，从 [Release](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7) 下载并解压 `haohaochang-resource-ai-v1.1.7.zip`，覆盖原目录，保留 `worker.json`、`runtime`、`.venv` 和 `data`，再运行 `start.cmd`。
 
 NAS 配置包为 `haohaochang-nas-v1.1.7.zip`，独立重命名工具为 `haohaochang-preprocess-v1.1.7.zip`，校验文件为 `SHA256SUMS-v1.1.7.txt`。
 
@@ -98,7 +102,7 @@ NAS 保存歌曲与歌房状态。只需运行一份主服务，电视、手机�
 
 「播放」可以查看播放信息和重试。「歌房」可以切换歌房或退出登录。「设备」可以修改连接、重新发现服务器和检查更新。
 
-安装 `haohaochang-tv-v1.1.7.apk`，首次启动约用 8 秒自动寻找 NAS。找不到可手动填写服务器根地址。从旧正式版本覆盖安装保留登录，从 WebView 迁移后需重新扫码一次。
+安装 `haohaochang-tv-v1.1.7.1.apk`，首次启动约用 8 秒自动寻找 NAS。找不到可手动填写服务器根地址。从旧正式版本覆盖安装保留登录，从 WebView 迁移后需重新扫码一次。
 
 自动发现使用 UDP 43212，NAS 的 LAN 配置已启用；已有 LAN 部署的 `KTV_DISCOVERY_ENABLED=1` 也会启用电视发现。普通 Docker 桥接、访客 Wi-Fi 或跨网段可能收不到广播，此时手动输入地址。只升级 APK 无法给旧 NAS 增加发现服务，需要同时升级 NAS。
 
@@ -335,7 +339,7 @@ v0.4.3 将排序改为“歌名／歌手／时间”按钮，重复点击切换 
 
 ### TV 和 PC 更新
 
-从 GitHub Release 下载 TV v1.1.7 APK。同签名覆盖安装会保留 NAS 地址与登录。本次从 GitHub 下载后，按系统提示允许安装并确认。PC 等任务完成并退出整理器，将新版 ZIP 覆盖到原目录，再运行 `start.cmd`，保留配置、模型、运行环境和数据。
+从 GitHub Release 下载 TV v1.1.7.1 APK。同签名覆盖安装会保留 NAS 地址与登录。本次从 GitHub 下载后，按系统提示允许安装并确认。PC 等任务完成并退出整理器，将新版 ZIP 覆盖到原目录，再运行 `start.cmd`，保留配置、模型、运行环境和数据。
 
 ### NAS 手动更新
 

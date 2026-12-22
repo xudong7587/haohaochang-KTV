@@ -2,7 +2,8 @@ name: Publish NAS main image
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    # v1.1.7.1 is an Android-only update.
+    tags: ['v*', '!v1.1.7.1']
 permissions:
   contents: read
   packages: write

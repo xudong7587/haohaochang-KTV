@@ -1,8 +1,8 @@
-# 好好唱 · 家庭 KTV · v1.1.7
+# 好好唱 · 家庭 KTV · v1.1.7 · Android v1.1.7.1
 
 把曲库放在家里的 NAS，打开电视、手机或平板，就能点歌开唱。好好唱把歌曲整理、伴奏制作和多端播放接在一起，日常使用不必反复搬文件。
 
-[官方网站](https://dunn.fun/haohaochang/) · [下载最新版本](https://github.com/xudong7587/haohaochang-KTV/releases/latest) · [使用手册](docs/USER-GUIDE.md) · [更新记录](CHANGELOG.md) · [请作者喝杯咖啡](#support)
+[官方网站](https://dunn.fun/haohaochang/) · [Android 下载](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7.1) · [v1.1.7 完整版](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7) · [使用手册](docs/USER-GUIDE.md) · [更新记录](CHANGELOG.md) · [请作者喝杯咖啡](#support)
 
 ## 项目亮点
 
@@ -23,13 +23,15 @@ NAS 主镜像支持 amd64 与 ARM64。PC GPU 分离需要支持 CUDA 的 NVIDIA 
 
 ### 1. 在 NAS 安装
 
-从 Release 下载 `haohaochang-nas-v1.1.7.zip`，解压后按架构导入 `docker-compose.yaml`（Intel／AMD x86）或 `docker-compose.arm64.yaml`（ARM64）。主程序与分离容器自动连接，电视和 PC 保留自动发现。
+从 [v1.1.7 完整版](https://github.com/xudong7587/haohaochang-KTV/releases/tag/v1.1.7) 下载 `haohaochang-nas-v1.1.7.zip`，解压后按架构导入 `docker-compose.yaml`（Intel／AMD x86）或 `docker-compose.arm64.yaml`（ARM64）。主程序与分离容器自动连接，电视和 PC 保留自动发现。
 
 设置至少 6 位的管理密码，并映射三个目录：`/data` 保存数据库、任务、设置和模型缓存，`/media` 保存正式曲库，`/download` 暂存导入内容。默认端口为 `43210`，升级时沿用原端口和目录。
 
 按 Compose 中的“必须修改／核对目录”注释填写。默认使用同目录下的 `data`、`media`、`download` 文件夹；如果更改 data 路径，CPU／NPU 的 `/data` 映射也要填写同一路径。三个容器均使用 host 网络，无需分配 Docker 子网，避免默认网络地址池耗尽导致部署失败。
 
-镜像仍为 `ghcr.io/xudong7587/haohaochang:latest`，可公开拉取。启动后打开 `http://NAS-IP:端口/admin`，输入管理密码。升级前先查看 [更新记录](CHANGELOG.md) 中的迁移要求；常规主程序更新执行 `docker compose pull ktv` 和 `docker compose up -d --no-deps ktv`。完整步骤见 [NAS 安装与升级](docs/NAS安装与升级.md)。
+镜像仍为 `ghcr.io/xudong7587/haohaochang:latest`，可公开拉取。启动后打开 `http://NAS-IP:端口/admin`，输入管理密码。升级前Android v1.1.7.1 修复了遥控器连续翻动时焦点框闪烁或移出屏幕的问题。已使用 v1.1.7 的家庭只需更新 APK。
+
+先查看 [更新记录](CHANGELOG.md) 中的迁移要求；常规主程序更新执行 `docker compose pull ktv` 和 `docker compose up -d --no-deps ktv`。完整步骤见 [NAS 安装与升级](docs/NAS安装与升级.md)。
 
 ### 2. 导入并整理歌曲
 
@@ -41,7 +43,7 @@ NAS 主镜像支持 amd64 与 ARM64。PC GPU 分离需要支持 CUDA 的 NVIDIA 
 
 ### 3. 打开播放设备
 
-Android 电视、手机和平板从 GitHub Release 下载 `haohaochang-tv-v1.1.7.apk`。首次启动寻找同一局域网中的 NAS；找不到时手动输入地址，再按提示扫码登录。电脑或浏览器直接打开 `/play`。如浏览器限制有声自动播放，点一次播放即可开始。
+Android 电视、手机和平板从 GitHub Release 下载 `haohaochang-tv-v1.1.7.1.apk`。首次启动寻找同一局域网中的 NAS；找不到时手动输入地址，再按提示扫码登录。电脑或浏览器直接打开 `/play`。如浏览器限制有声自动播放，点一次播放即可开始。
 
 打开播放端会接续已点歌曲；没人点歌时播放随机原唱。同一轮先覆盖可用曲库，新入库歌曲更优先。默认歌房由 TV 优先播放，网页不会抢走正在使用的 TV。
 
@@ -65,12 +67,14 @@ Android 电视、手机和平板从 GitHub Release 下载 `haohaochang-tv-v1.1.7
 
 ## 怎么更新？
 
+Android v1.1.7.1 修复了遥控器连续翻动时焦点框闪烁或移出屏幕的问题。已使用 v1.1.7 的家庭只需更新 APK。
+
 先查看 [更新记录](CHANGELOG.md)，确认目标版本需要更新的组件及迁移要求，再从 Release 下载对应安装包。
 
 | 更新部分 | 操作 |
 | --- | --- |
 | NAS | 按更新记录核对 Compose；日常只更新 ktv，保留目录、密码和端口 |
-| TV／手机／平板 | 从 GitHub Release 下载 v1.1.7 APK，同签名覆盖可保留登录。新版可在「设置 → 设备 → 检查更新」通过 GitHub 升级 |
+| TV／手机／平板 | 从 GitHub Release 下载 v1.1.7.1 APK，同签名覆盖可保留登录。新版可在「设置 → 设备 → 检查更新」通过 GitHub 升级 |
 | PC 整理器 | 已用 v1.1.5 的整理器可继续使用。如需安装新版，退出后覆盖程序文件，保留 `worker.json`、`runtime`、`.venv` 和 `data` |
 
 开发者入口：[开发说明](docs/DEVELOPMENT.md) · [当前实现](docs/PROJECT-STATUS.md) · [验证记录](docs/VALIDATION.md)。

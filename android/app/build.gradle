@@ -8,8 +8,8 @@ android {
         applicationId 'home.haohaochang.tv'
         minSdk 23
         targetSdk 28
-        versionCode 48
-        versionName '1.1.7'
+        versionCode 49
+        versionName '1.1.7.1'
         manifestPlaceholders = [appLabel: '好好唱 KTV']
     }
     signingConfigs {
