@@ -140,6 +140,13 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     songCoverHeight = dp(102);
     grid = new GridView(activity) {
       @Override
+      protected void layoutChildren() {
+        super.layoutChildren();
+        // GridView can recycle or reset activated cards during a later layout.
+        if (grid != null) highlightCards();
+      }
+
+      @Override
       protected void onMeasure(int widthSpec, int heightSpec) {
         int coverHeight = dp(122);
         if (!compact && (page.equals("songs") || page.equals("my-playlist"))
@@ -348,7 +355,8 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
   }
 
   void enterFromSidebar() {
-    if (page.equals("songs") && exact.isShown()) exact.requestFocusFromTouch();
+    if (page.equals("songs") && sort.isShown()) sort.requestFocusFromTouch();
+    else if (page.equals("songs") && exact.isShown()) exact.requestFocusFromTouch();
     else focusGrid();
   }
 
@@ -393,7 +401,23 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     highlightCards();
   }
 
+  private boolean cardOutsideViewport() {
+    return grid.hasFocus() && !grid.isInTouchMode() && selectedPosition < rows.length()
+        && grid.getChildCount() > 0
+        && grid.getChildAt(selectedPosition - grid.getFirstVisiblePosition()) == null;
+  }
+
+  private final Runnable restoreCard = this::restoreVisibleCard;
+
+  private void restoreVisibleCard() {
+    if (cardOutsideViewport()) grid.setSelection(selectedPosition);
+  }
+
   private void highlightCards() {
+    // A pending native selection can move the viewport after a burst of D-pad keys.
+    // Wait until layout finishes and use the latest key position.
+    grid.removeCallbacks(restoreCard);
+    if (cardOutsideViewport()) grid.post(restoreCard);
     for (int i = 0; i < grid.getChildCount(); i++)
       grid.getChildAt(i)
           .setActivated(grid.hasFocus() && grid.getFirstVisiblePosition() + i == selectedPosition);

@@ -200,6 +200,8 @@ public class NativeRoomTest {
     layout(960, 540);
     assertTrue(find("歌名点歌").hasFocus());
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
+    assertTrue(find("切换歌名排序或随机").hasFocus());
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     assertTrue(find("精确搜索").hasFocus());
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     assertTrue(find("歌曲卡片").hasFocus());
@@ -221,6 +223,7 @@ public class NativeRoomTest {
     press(KeyEvent.KEYCODE_DPAD_LEFT);
     press(KeyEvent.KEYCODE_DPAD_LEFT);
     assertTrue(find("歌名点歌").hasFocus());
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_DOWN);
@@ -289,6 +292,7 @@ public class NativeRoomTest {
     capture("native-tv-catalogue.png");
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     layout(960, 540);
     capture("native-tv-catalogue-focused.png");
     GridView grid = (GridView) find("歌曲卡片");
@@ -324,12 +328,13 @@ public class NativeRoomTest {
   @Config(qualifiers = "w1396dp-h785dp-land-440dpi")
   public void catalogueKeepsThirdVisibleRowAt440Dpi() throws Exception {
     JSONArray fixtures = new JSONArray();
-    for (int i = 0; i < 40; i++)
+    for (int i = 0; i < 100; i++)
       fixtures.put(RoomApi.object("id", "song-" + i, "title", "测试曲 " + i, "artist", "测试歌手"));
     songsFixture = fixtures.toString();
     find("歌名点歌").performClick();
     drain();
     layout(3840, 2160);
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     press(KeyEvent.KEYCODE_DPAD_RIGHT);
     layout(3840, 2160);
@@ -346,6 +351,36 @@ public class NativeRoomTest {
     layout(3840, 2160);
     assertEquals("Focus on the complete third row does not scroll", 0, grid.getFirstVisiblePosition());
     assertTrue(grid.getChildAt(columns * 2).isActivated());
+    for (int row : new int[] {3, 4, 5, 4, 3, 2, 1, 0}) {
+      press(row * columns > currentCard(grid)
+          ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP);
+      layout(3840, 2160);
+      assertTrue("row=" + row + ", columns=" + columns, grid.hasFocus());
+      assertEquals(row * columns, currentCard(grid));
+    }
+    for (int i = 0; i < 8; i++) press(KeyEvent.KEYCODE_DPAD_DOWN);
+    // Simulate GridView laying out an older selection after the last key.
+    grid.setSelection(0);
+    layout(3840, 2160);
+    drain();
+    layout(3840, 2160);
+    assertEquals(8 * columns, currentCard(grid));
+    for (int i = 0; i < 7; i++) press(KeyEvent.KEYCODE_DPAD_UP);
+    layout(3840, 2160);
+    drain();
+    layout(3840, 2160);
+    assertEquals(columns, currentCard(grid));
+  }
+
+  private int currentCard(GridView grid) {
+    int active = -1;
+    for (int i = 0; i < grid.getChildCount(); i++) {
+      if (grid.getChildAt(i).isActivated()) {
+        assertEquals(-1, active);
+        active = grid.getFirstVisiblePosition() + i;
+      }
+    }
+    return active;
   }
 
   @Test
