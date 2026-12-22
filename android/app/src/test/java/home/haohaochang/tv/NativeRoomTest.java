@@ -187,6 +187,15 @@ public class NativeRoomTest {
   }
 
   @Test
+  public void firstRightOpensSongsOnShuffleBeforeCatalogueHasBeenMeasured() throws Exception {
+    press(KeyEvent.KEYCODE_DPAD_DOWN);
+    press(KeyEvent.KEYCODE_DPAD_RIGHT);
+    drain();
+    layout(960, 540);
+    assertTrue(find("切换歌名排序或随机").hasFocus());
+  }
+
+  @Test
   public void remoteMovesAcrossSidebarContentAndFooterWithoutTouch() throws Exception {
     assertTrue(find("音乐现场").hasFocus());
     press(KeyEvent.KEYCODE_DPAD_DOWN);

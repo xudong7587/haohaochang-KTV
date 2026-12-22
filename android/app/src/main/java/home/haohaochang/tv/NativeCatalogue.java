@@ -538,7 +538,8 @@ final class NativeCatalogue extends LinearLayout implements AutoCloseable {
     sort.setVisibility(page.equals("songs") || !artist.isEmpty() ? VISIBLE : GONE);
     sort.setContentDescription("切换歌名排序或随机");
     sort.setSelected(randomOrder);
-    initialsPanel.setVisibility(getWidth() >= dp(540) && (page.equals("songs") || page.equals("artists")) ? VISIBLE : GONE);
+    // Match onMeasure even before the first layout so sidebar Right can focus shuffle.
+    initialsPanel.setVisibility(page.equals("songs") || page.equals("artists") ? VISIBLE : GONE);
     playlistTools.setVisibility(playlist ? VISIBLE : GONE);
     query.setVisibility(playlist || page.equals("queue") || ((page.equals("songs") || page.equals("artists")) && !exactSearch) ? GONE : VISIBLE);
     initialLabel.setText(initialQuery.isEmpty() ? "拼音首字母" : initialQuery);
