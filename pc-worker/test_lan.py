@@ -1,6 +1,5 @@
 """Discovery tests simulate UDP in memory; never probe the local network."""
 import json
-import threading
 import unittest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
