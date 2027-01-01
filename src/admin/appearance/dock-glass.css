@@ -1,0 +1,168 @@
+/* The live navigation and the desktop specimen share one optical surface. */
+.sunny-dock-face {
+  box-sizing: border-box; position: relative; display: flex; align-items: center; width: min(296px,100%); height: 54px;
+  padding: 4px; gap: 0; border-radius: var(--sunny-dock-radius, 27px);
+}
+/* Geometry and the one highlight mask follow the same circles, including during slider changes. */
+:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass],
+:is(.sunny-card-face,.sunny-dock-face)[data-sunny-glass]::after {
+  border-radius:var(--sunny-dock-radius); corner-shape:round;
+  transition-property:color, background-color;
+}
+.sunny-dock-face[data-sunny-glass] button { corner-shape:round; }
+.sunny-card-face[data-sunny-glass]:not([data-glass-renderer="solid"]) {
+  background: color-mix(in srgb,var(--surface) var(--sunny-glass-opacity),transparent);
+}
+.sunny-dock-face[data-sunny-glass]:not([data-glass-renderer="solid"]) { padding:5px; }
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass]:not([data-glass-renderer="solid"]) {
+  --sunny-dock-glint: white;
+  --sunny-dock-top: rgb(255 255 255 / .86);
+  --sunny-dock-side: rgb(104 151 196 / .26);
+  --sunny-dock-bottom: rgb(31 61 100 / .34);
+  border: none; box-shadow: var(--sunny-dock-shadow);
+  -webkit-backdrop-filter: var(--sunny-dock-frost);
+  backdrop-filter: var(--sunny-dock-frost);
+}
+/* No blur at zero frost. Never inherit the legacy glass toolbar filter. */
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass][data-glass-renderer="refracted"] {
+  backdrop-filter: var(--sunny-dock-filter,var(--sunny-dock-frost));
+}
+html:is([data-theme="dark"],[data-material="neon"]) :is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass] {
+  --sunny-dock-glint: rgb(245 251 255 / .8);
+  --sunny-dock-top: rgb(229 239 255 / .4);
+  --sunny-dock-side: rgb(165 193 231 / .14);
+  --sunny-dock-bottom: rgb(176 200 234 / .23);
+}
+/* One continuous highlight. The four quarter circles and the straight
+   sections use the same light falloff as the corner radius changes. */
+:is(.sunny-dock-face,.sunny-card-face)[data-sunny-glass]:not([data-glass-renderer="solid"])::after {
+  --r: var(--sunny-dock-radius);
+  --b: var(--sunny-dock-bevel);
+  --span: calc(100% - 2 * var(--r));
+  --edge: transparent calc(100% - var(--b)), #0002 calc(100% - .54 * var(--b)),
+    #0006 calc(100% - .24 * var(--b)), #000;
+  inset: 0; padding: 0; opacity: var(--sunny-dock-shine);
+  background:
+    radial-gradient(ellipse 18% 62% at 5% 8%, var(--sunny-dock-glint), transparent),
+    radial-gradient(ellipse 18% 62% at 95% 92%, var(--sunny-dock-glint), transparent),
+    linear-gradient(106deg, transparent 14%, var(--sunny-dock-top) 26%, transparent 47%),
+    linear-gradient(var(--sunny-dock-top), var(--sunny-dock-side) 55%, var(--sunny-dock-bottom));
+  mask:
+    radial-gradient(circle var(--r) at right bottom, var(--edge)) left top / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at left bottom, var(--edge)) right top / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at left top, var(--edge)) right bottom / var(--r) var(--r) no-repeat,
+    radial-gradient(circle var(--r) at right top, var(--edge)) left bottom / var(--r) var(--r) no-repeat,
+    linear-gradient(to top, var(--edge)) center top / var(--span) var(--r) no-repeat,
+    linear-gradient(to bottom, var(--edge)) center bottom / var(--span) var(--r) no-repeat,
+    linear-gradient(to left, var(--edge)) left center / var(--r) var(--span) no-repeat,
+    linear-gradient(to right, var(--edge)) right center / var(--r) var(--span) no-repeat;
+  mask-composite: add;
+}
+.sunny-dock-face button {
+  position: relative; cursor: pointer; padding: 0; border: 0; background: transparent; color: inherit;
+  transition: transform .16s var(--ease), color .16s var(--ease), background-color .16s var(--ease);
+  flex: 1 0 44px; height: 44px; min-width: 44px; gap: 0; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-2); font-size: 12px; font-weight: 600; outline-offset: -2px;
+  border-radius: var(--sunny-glass-inner-radius, 22px); backdrop-filter: none;
+}
+.sunny-dock-face button svg { width: 22px; height: 22px; flex: none; }
+.sunny-dock-face button span { display: none; }
+.sunny-dock-face button:is([aria-current], [aria-expanded="true"], :focus-visible) {
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.sunny-dock-face[data-sunny-glass]:not([data-glass-renderer="solid"]) button {
+  color: color-mix(in srgb, var(--text) 82%, var(--text-2));
+  backdrop-filter: none;
+}
+.sunny-dock-face[data-sunny-glass]:not([data-glass-renderer="solid"]) button:is([aria-current], [aria-expanded="true"], :focus-visible) {
+  color: color-mix(in srgb, var(--accent) 76%, var(--text));
+  background: var(--highlight, color-mix(in srgb,var(--accent) 11%,transparent));
+  box-shadow: none;
+}
+.sunny-dock-face button[aria-current] { flex-basis: 112px; font-weight: 700; }
+.sunny-dock-face [aria-current] span { display: inline; margin-left: 7px; }
+:is(.sunny-dock-face,.sunny-card-face)[data-glass-renderer="solid"]::after { display: none; }
+.sunny-dock-face[data-glass-renderer="solid"] button[aria-current] { backdrop-filter: none; }
+.sunny-dock-face[data-sunny-glass] button:focus-visible { outline-offset: -2px; }
+@media (forced-colors:active) { .sunny-dock-face button[aria-current] { outline: 2px solid Highlight; } }
+@media (prefers-reduced-motion: no-preference) { .sunny-dock-face button:active { transform: scale(.97); } }
+
+@media (hover:hover) and (pointer:fine) {
+  .sunny-dock-face[data-sunny-glass] button:hover {
+    background:var(--highlight,color-mix(in srgb,var(--accent) 11%,transparent));
+    color:color-mix(in srgb,var(--accent) 76%,var(--text));
+  }
+}
+
+/* A filtered parent would isolate the foreground from the page. Move the single
+   optical surface to ::before and keep ::after exclusively for the edge light. */
+@supports ((backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1))) and (mask-image: linear-gradient(black,black)) {
+  .sunny-dock-face[data-sunny-glass="glass"]:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .sunny-dock-face { z-index: 0; }
+  .sunny-dock-face[data-sunny-glass="glass"]:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"])::before {
+    content: "";
+    position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; corner-shape: round;
+    background: color-mix(in srgb, var(--surface) var(--sunny-glass-opacity), transparent);
+    -webkit-backdrop-filter: var(--sunny-dock-frost);
+    backdrop-filter: var(--sunny-dock-filter, var(--sunny-dock-frost));
+  }
+  .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) [data-sunny-ink] {
+    --ink-filter: var(--sunny-ink-icon);
+    -webkit-backdrop-filter: var(--ink-filter);
+    backdrop-filter: var(--ink-filter);
+    mask: var(--sunny-dock-glyph) center / contain no-repeat;
+    color: transparent;
+    pointer-events: none;
+  }
+  .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) button:is([aria-current],[aria-expanded="true"],:focus-visible) svg[data-sunny-ink] {
+    --ink-filter: var(--sunny-ink-active);
+  }
+  .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) span[data-sunny-ink] { --ink-filter: var(--sunny-ink-label); }
+  .sunny-dock-face:is([data-glass-renderer="refracted"],[data-glass-renderer="blur"]) svg[data-sunny-ink] > * { visibility:hidden; }
+  .sunny-dock-face span[data-sunny-ink] { line-height: 18px; }
+}
+
+/* Keep the top/bottom navigation outside transparent sheets. At smaller heights
+   leave the rest of the native popover scrollable instead of shrinking controls. */
+@media (min-width:721px) {
+  html[data-material="glass"] .appearance-pop.sunny-studio-picker {
+    --sunny-sheet-top:max(var(--picker-y,74px),calc(var(--bar) + 8px),env(safe-area-inset-top));
+    top:var(--sunny-sheet-top);
+    max-height:min(860px,calc(100dvh - var(--sunny-sheet-top) - 16px));
+  }
+}
+@media (max-width:960px) and (min-height:380px) {
+  html[data-material="glass"] .appearance-pop.sunny-studio-picker,
+  html[data-material="glass"] .sunny-more.panel {
+    max-height: calc(100dvh - var(--sunny-sheet-top,max(70px,env(safe-area-inset-top))) - var(--dock-inset) - 68px);
+  }
+}
+@media (max-width:720px) and (min-height:380px) {
+  html[data-material="glass"] .appearance-pop.sunny-studio-picker {
+    bottom: calc(var(--dock-inset) + 68px);
+    max-height: calc(100dvh - max(70px,env(safe-area-inset-top)) - var(--dock-inset) - 68px);
+  }
+}
+.sunny-more.panel.sunny-card-face[data-sunny-glass] { position:fixed; }
+.sunny-more.panel.sunny-card-face[data-sunny-glass]::after { display:none; }
+@media (forced-colors:none) {
+  .sunny-main [data-under-glass] {
+    -webkit-text-fill-color: color-mix(in srgb, currentColor 19%, transparent);
+    text-shadow:none;
+  }
+  .sunny-main :is(svg,img,video,canvas,.btn)[data-under-glass] { opacity:.19; }
+}
+
+/* Switch to ordinary foreground immediately, even before the renderer's next frame. */
+@media (forced-colors:active), (prefers-reduced-transparency:reduce) {
+  .sunny-dock-face[data-sunny-glass]::before { display:none; }
+  .sunny-dock-face[data-sunny-glass] [data-sunny-ink] {
+    -webkit-backdrop-filter:none; backdrop-filter:none; mask:none; color:inherit;
+  }
+  .sunny-dock-face[data-sunny-glass] svg[data-sunny-ink] > * { visibility:visible; }
+}

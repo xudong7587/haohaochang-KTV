@@ -113,7 +113,12 @@ try {
   await tv.getByRole("button", { name: "音乐现场", exact: true }).waitFor();
   await phone.getByText("电视已登录").waitFor();
   await phone.getByText("今晚，唱点开心的。", { exact: true }).waitFor();
-  assert.equal(await phone.getByText(/手机麦克风/).count(), 0);
+  assert.equal(await phone.getByText(/麦克风/).count(), 0);
+  const ticket = await phone.request.post(base + "/api/mic/ticket", {
+    headers: { Authorization: "Bearer " + service.store.get("roomToken") },
+    data: { role: "sender" },
+  });
+  assert.equal(ticket.status(), 404);
   // A QR scanned within a private room must never grant the default room token.
   const privateRoom = await (
     await phone.request.post(base + "/api/rooms", {
@@ -156,6 +161,24 @@ try {
       "QR must fit above controls at " + width,
     );
   }
+  // /play used to advertise phone audio in both QR views and the player.
+  await tv.getByRole("button", { name: "切换原唱伴奏" }).waitFor();
+  await tv.locator(".scan-card").click();
+  const dialog = tv.getByRole("dialog");
+  await dialog.getByAltText("手机扫码点歌").waitFor();
+  assert.equal(await tv.getByText(/麦克风/).count(), 0);
+  assert.equal(await tv.locator(".microphone-receiver").count(), 0);
+  await tv.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await tv.getByRole("button", { name: "全屏播放", exact: true }).click();
+  await tv.getByAltText("手机扫码加入歌房").waitFor();
+  assert.equal(
+    await tv
+      .locator(".fullscreen-join")
+      .getByText(/麦克风/)
+      .count(),
+    0,
+  );
   assert.deepEqual(errors, []);
   console.log(
     "PASS TV/phone QR login, no TV admin password, persistent room login, modal/page/root back handling",

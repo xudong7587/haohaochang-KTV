@@ -1,76 +1,67 @@
-import { TaskList } from "./task-list.jsx";
-import { TaskActions } from "./task-actions.jsx";
-import React, { useState, useEffect, useRef } from "react";
+import { TaskMonitor } from "./admin/task-monitor.jsx";
+import React, { useState, useRef } from "react";
 import { BackgroundSettings } from "./background-settings.jsx";
-import { HardDrive, Check, RefreshCw } from "lucide-react";
+import {
+  FolderInput,
+  Globe2,
+  KeyRound,
+  ListChecks,
+  MonitorPlay,
+  Network,
+  RefreshCw,
+  TextQuote,
+} from "lucide-react";
+import { StudioSections } from "./admin/appearance/Studio";
 import { api, setAdminToken, acceptLogin } from "./api.js";
 import { LyricsSettings } from "./library-manager.jsx";
 import { Automation } from "./automation.jsx";
 import { Organize } from "./organize.jsx";
-export function Settings({ admin, attempt, refresh }) {
+
+const sections = [
+  { id: "tasks", label: "后台任务", icon: <ListChecks /> },
+  { id: "media", label: "媒体与导入", icon: <FolderInput /> },
+  { id: "online", label: "在线资源", icon: <Globe2 /> },
+  { id: "metadata", label: "资料与歌词", icon: <TextQuote /> },
+  { id: "display", label: "播放画面", icon: <MonitorPlay /> },
+  { id: "connection", label: "连接地址", icon: <Network /> },
+  { id: "security", label: "管理密码", icon: <KeyRound /> },
+];
+
+function SettingsLayout({ section, onSelect, children }) {
+  const panel = useRef(null);
+  return (
+    <StudioSections
+      ariaLabel="设置功能板块"
+      items={sections}
+      active={section}
+      onSelect={(next) => {
+        onSelect(next);
+        if (panel.current.getBoundingClientRect().top < 0)
+          panel.current.scrollIntoView({ block: "start" });
+      }}
+    >
+      <div ref={panel} className="panel settings-surface">
+        {children}
+      </div>
+    </StudioSections>
+  );
+}
+
+export function Settings({
+  admin,
+  attempt,
+  refresh,
+  taskError,
+  initialSection = "tasks",
+}) {
   const [url, setUrl] = useState(admin.publicUrl),
     [online, setOnline] = useState(admin.onlineEnabled);
-  const [section, setSection] = useState("tasks");
+  const [section, setSection] = useState(initialSection);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [revokeDevices, setRevokeDevices] = useState(true);
-  const refreshRef = useRef(refresh);
-  refreshRef.current = refresh;
-  useEffect(() => {
-    const timer = setInterval(() => refreshRef.current(), 5000);
-    return () => clearInterval(timer);
-  }, []);
   return (
-    <>
-      <div className="section-heading">
-        <div>
-          <h1>设置与任务</h1>
-          <p>查看处理进度，按功能管理你的歌房。</p>
-        </div>
-      </div>
-      <div className="stats">
-        <div>
-          <HardDrive />
-          <strong>{admin.songs}</strong>
-          <span>已收录歌曲</span>
-        </div>
-        <div>
-          <Check />
-          <strong>{admin.ready}</strong>
-          <span>可立即点播</span>
-        </div>
-        <div>
-          <RefreshCw />
-          <strong>
-            {
-              admin.jobs.filter((j) =>
-                ["queued", "running", "waiting-worker"].includes(j.status),
-              ).length
-            }
-          </strong>
-          <span>后台任务</span>
-        </div>
-      </div>
-      <nav className="settings-nav" aria-label="设置功能板块">
-        {[
-          ["tasks", "后台任务"],
-          ["media", "媒体与导入"],
-          ["online", "在线资源"],
-          ["metadata", "资料与歌词"],
-          ["display", "播放画面"],
-          ["connection", "连接地址"],
-          ["security", "管理密码"],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            className={section === id ? "active" : ""}
-            aria-pressed={section === id}
-            onClick={() => setSection(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+    <SettingsLayout section={section} onSelect={setSection}>
       <div hidden={section !== "security"}>
         <form
           className="settings-card"
@@ -116,8 +107,7 @@ export function Settings({ admin, attempt, refresh }) {
               required
             />
           </label>
-          <button className="primary">保存新密码</button>
-          <label>
+          <label className="checkbox">
             <input
               type="checkbox"
               checked={revokeDevices}
@@ -126,8 +116,10 @@ export function Settings({ admin, attempt, refresh }) {
             同时退出所有播放和点歌设备
           </label>
           <p>退出后电视和手机需要重新登录，曲库及已点列表保留。</p>
+          <button className="primary">保存新密码</button>
         </form>
         <button
+          className="revoke-sessions"
           onClick={() =>
             attempt(async () => {
               const result = await api(
@@ -162,6 +154,7 @@ export function Settings({ admin, attempt, refresh }) {
             settings.json，重启后继续生效。
           </p>
           <button
+            className="primary"
             onClick={() =>
               attempt(
                 () => api("/admin/scan", {}, "POST", true),
@@ -260,25 +253,9 @@ export function Settings({ admin, attempt, refresh }) {
       </div>
       <div hidden={section !== "tasks"}>
         <section className="settings-card">
-          <div className="section-heading">
-            <h3>后台任务</h3>
-            <button aria-label="刷新任务" onClick={refresh}>
-              <RefreshCw size={17} />
-            </button>
-          </div>
-          <TaskList
-            jobs={admin.jobs}
-            label="后台任务"
-            actions={(job) => (
-              <TaskActions
-                job={job}
-                request={(url, body, method) => api(url, body, method, true)}
-                refresh={refresh}
-              />
-            )}
-          />
+          <TaskMonitor error={taskError} jobs={admin.jobs} refresh={refresh} />
         </section>
       </div>
-    </>
+    </SettingsLayout>
   );
 }

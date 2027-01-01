@@ -1,0 +1,340 @@
+/* The same task filters and status rows are available in place from any page. */
+.hhc-admin .monitor-drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(720px, 100%);
+  height: 100dvh;
+  max-width: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space) calc(20px + env(safe-area-inset-bottom));
+  box-shadow: -12px 0 52px rgb(18 12 56 / 0.14);
+  border: none;
+  border-radius: var(--r-panel) 0 0 var(--r-panel);
+}
+.hhc-admin .monitor-drawer::backdrop {
+  background: rgb(24 17 54 / 0.13);
+  backdrop-filter: none;
+}
+.hhc-admin .monitor-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-bottom: 14px;
+}
+.hhc-admin .monitor-heading h2 {
+  margin: 0 auto 0 0;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hhc-admin .monitor-heading h2::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background:
+    linear-gradient(currentColor 0 0) left center / 3px 7px,
+    linear-gradient(currentColor 0 0) 33% center / 3px 15px,
+    linear-gradient(currentColor 0 0) 67% center / 3px 20px,
+    linear-gradient(currentColor 0 0) right center / 3px 10px;
+  background-repeat: no-repeat;
+  color: var(--accent);
+}
+.hhc-admin .monitor-heading small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.hhc-admin .monitor-heading button {
+  padding: 0;
+  min-width: 36px;
+  border-color: transparent;
+  background: transparent;
+}
+.hhc-admin .monitor-drawer .monitor-heading {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface);
+  padding: calc(18px + env(safe-area-inset-top)) 0 14px;
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Keep all five filters in one strip, including on compact screens. */
+.hhc-admin .task-board .task-overview {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+  margin: 0 0 18px;
+  gap: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.hhc-admin .task-board .task-overview > button {
+  position: relative;
+  flex-direction: column-reverse;
+  flex-wrap: nowrap;
+  gap: 5px;
+  min-height: 72px;
+  padding: 10px 0 14px;
+  background: transparent;
+  color: var(--text-2);
+  border: none;
+  border-radius: var(--control-radius) var(--control-radius) 0 0;
+  box-shadow: none;
+}
+.hhc-admin .task-board .task-overview button + button::before {
+  content: "";
+  position: absolute;
+  inset: 23% auto 27% 0;
+  width: 1px;
+  background: var(--rule);
+}
+.hhc-admin .task-board .task-overview button strong {
+  color: var(--text);
+  font: 680 26px/1.05 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+.hhc-admin .task-board .task-overview button[data-tone="attention"] strong {
+  color: var(--warning);
+}
+.hhc-admin .task-board .task-overview button[data-tone="history"] strong {
+  color: var(--success);
+}
+.hhc-admin .task-board .task-overview button[aria-pressed="true"] {
+  color: var(--accent);
+  background: linear-gradient(0deg, var(--highlight), transparent 95%);
+  font-weight: 660;
+}
+.hhc-admin .task-board .task-overview button[aria-pressed="true"] strong {
+  color: inherit;
+}
+.hhc-admin .task-board .task-overview button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 18% -1px;
+  height: 3px;
+  border-radius: 3px;
+  background: currentColor;
+}
+.hhc-admin .task-board .list-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hhc-admin .task-board .actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.hhc-admin .task-board .task-group {
+  margin: 12px 0;
+}
+.hhc-admin .task-board .group-heading {
+  gap: 9px;
+  background: color-mix(in srgb, var(--text) 3.5%, transparent);
+  border-radius: var(--control-radius);
+}
+.hhc-admin .task-board .group-heading strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+.hhc-admin .task-board .status-dot.running {
+  background: var(--accent);
+}
+.hhc-admin .task-board .status-dot.attention {
+  background: var(--warning);
+}
+.hhc-admin .task-board .status-dot.history {
+  background: var(--success);
+}
+.hhc-admin .task-board .task-item:last-child {
+  border-bottom: 0;
+}
+.hhc-admin .task-board .task-title,
+.hhc-admin .task-board .task-title > span {
+  min-width: 0;
+}
+.hhc-admin .task-board .task-title strong {
+  color: var(--text);
+  font-size: 15px;
+}
+.hhc-admin .task-board .task-title small {
+  display: block;
+  font-size: 12px;
+}
+.hhc-admin .task-board .task-detail,
+.hhc-admin .task-board .task-actions {
+  overflow-wrap: anywhere;
+}
+.hhc-admin .task-board .list-empty {
+  color: var(--text-2);
+}
+.hhc-admin .task-board .task-error-preview,
+.hhc-admin .task-board .task-actions [role="alert"],
+.hhc-admin .task-item[data-status="failed"] .task-status {
+  color: var(--danger);
+}
+.hhc-admin .task-board .task-error-preview {
+  margin: 0 0 14px 25px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+.hhc-admin .task-board .task-status.attention {
+  font-weight: 600;
+}
+.hhc-admin .task-board .task-actions button {
+  width: auto;
+}
+.hhc-admin .task-board .task-actions button:not([title]) {
+  color: var(--accent);
+  background: var(--highlight);
+  border-color: transparent;
+  font-weight: 650;
+}
+
+/* Anchor the native progress element to its row. Its value still comes
+   directly from the active processing stage. */
+.hhc-admin .task-board .task-line:has(progress) {
+  position: relative;
+  padding-bottom: 18px;
+  margin-bottom: 3px;
+}
+.hhc-admin .task-board .task-stage:has(progress) {
+  display: flex;
+  width: auto;
+  align-items: center;
+  gap: 10px;
+}
+.hhc-admin .task-board .task-meter {
+  margin: 0;
+}
+.hhc-admin .task-board .task-meter small {
+  font: 670 21px/1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+.hhc-admin .task-board .task-meter progress {
+  appearance: none;
+  position: absolute;
+  inset: auto 0 12px 25px;
+  width: calc(100% - 25px);
+  height: 6px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--rule);
+  mask-image: repeating-linear-gradient(
+    90deg,
+    black 0 calc(2% - 1px),
+    transparent calc(2% - 1px) 2%
+  );
+  --meter-fill: linear-gradient(
+    90deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 58%, var(--accent-3))
+  );
+}
+.hhc-admin .task-board progress::-webkit-progress-bar {
+  background: transparent;
+}
+.hhc-admin .task-board progress::-webkit-progress-value {
+  background: var(--meter-fill);
+}
+.hhc-admin .task-board progress::-moz-progress-bar {
+  background: var(--meter-fill);
+}
+@container (max-width:580px) {
+  .hhc-admin .task-board .list-toolbar > .list-search {
+    max-width: none;
+    flex-basis: 100%;
+  }
+  .hhc-admin .task-board .list-toolbar .actions {
+    margin-left: auto;
+    flex-direction: row;
+  }
+  .hhc-admin .task-board .list-toolbar .actions button {
+    width: auto;
+  }
+  .hhc-admin .task-board .task-overview button span {
+    font-size: clamp(10px, 3.65cqi, 12px);
+    letter-spacing: -0.02em;
+  }
+  .hhc-admin .task-board .task-overview button strong {
+    font-size: clamp(17px, 6cqi, 23px);
+  }
+  .hhc-admin .task-board .task-stage:has(progress) {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .hhc-admin .task-board .task-meter small {
+    font-size: 18px;
+  }
+}
+@media (max-width: 720px) {
+  .hhc-admin .task-board .list-toolbar .actions button,
+  .hhc-admin .task-board .task-item .task-actions button {
+    background: transparent;
+    border: 0;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .hhc-admin .task-board .list-toolbar .actions button:active,
+  .hhc-admin .task-board .task-actions button:active {
+    background: var(--highlight);
+  }
+  .hhc-admin .monitor-drawer {
+    border-radius: 0;
+  }
+  .hhc-admin .monitor-heading {
+    gap: 4px;
+  }
+  .hhc-admin .monitor-heading h2 {
+    font-size: 17px;
+  }
+  .hhc-admin .monitor-heading button {
+    min-width: 44px;
+  }
+  .hhc-admin .monitor-heading small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hhc-admin .monitor-drawer[open] {
+    animation: show-monitor 0.18s var(--ease);
+  }
+  @keyframes show-monitor {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .hhc-admin .monitor-drawer {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+  }
+}
+@media (forced-colors: active) {
+  .hhc-admin .task-board .task-meter progress {
+    appearance: auto;
+    mask-image: none;
+  }
+  .hhc-admin .task-board .task-overview button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

@@ -4,7 +4,6 @@ import { ArtistArtwork } from "./artist-artwork.jsx";
 import { SongArtwork } from "./song-artwork.jsx";
 import { SungPlaylistActions } from "./sung-playlist.jsx";
 import { FeedbackToast } from "./feedback-toast.jsx";
-import { version as buildVersion } from "../package.json";
 import {
   api,
   roomToken,
@@ -20,19 +19,12 @@ import { useTvAppearance, TvQr } from "./playback/tv-appearance.jsx";
 import { useTvNavigation } from "./playback/tv-navigation.js";
 import { modeNames, statusNames } from "./view-constants.js";
 import { SearchBox, Empty, Modal } from "./components.jsx";
-import { Settings } from "./admin-settings.jsx";
-import { Editor } from "./song-editor.jsx";
-import { LibraryManager, LyricsSettings } from "./library-manager.jsx";
 import { Player } from "./playback/player.jsx";
 import { RoomEntry } from "./room-entry.jsx";
-
 import { OnlineSongs } from "./online-songs.jsx";
-import { Automation } from "./automation.jsx";
 import { tagOptions } from "../shared/tags.js";
-import { Organize } from "./organize.jsx";
 import { Stage } from "./stage.jsx";
 import React, { useEffect, useRef, useState } from "react";
-
 import {
   Mic2,
   Music2,
@@ -59,15 +51,11 @@ import {
   Radio,
   ChevronLeft,
   LogOut,
-  Download,
   Shuffle,
-  SlidersHorizontal,
   Disc3,
 } from "lucide-react";
-
-import { SeparationSettings } from "./separation-settings.jsx";
-import { PcDashboard } from "./pc-dashboard.jsx";
-
+// Studio includes document-wide theme rules. Only load them on the management routes.
+const AdminWorkspace = React.lazy(() => import("./admin/workspace.jsx"));
 const route = ["/", "/admin"].includes(location.pathname)
   ? "admin"
   : ["/mobile", "/control"].includes(location.pathname)
@@ -154,7 +142,7 @@ export function App() {
   const [playlist, setPlaylist] = useState(null);
   const [randomPending, setRandomPending] = useState(false);
   const isPlaylist = tab === "my-playlist";
-  const browseSongs = isPlaylist ? (playlist || []) : songs;
+  const browseSongs = isPlaylist ? playlist || [] : songs;
   useEffect(() => setInitialQuery(""), [tab]);
   const [join, setJoin] = useState(null),
     [showQR, setShowQR] = useState(false),
@@ -164,7 +152,11 @@ export function App() {
     [refresh, setRefresh] = useState(0),
     [taskRefresh, setTaskRefresh] = useState(0),
     [admin, setAdmin] = useState(null),
-    [editing, setEditing] = useState(null);
+    [adminError, setAdminError] = useState("");
+  const refreshTasks = React.useCallback(
+    () => setTaskRefresh((n) => n + 1),
+    [],
+  );
   const [name, setName] = useState(localStorage.getItem("guestName") || "家人");
   const current = state.queue[0] || (route === "tv" ? state.ambient : null);
   const queueEntryId = state.queue[0]?.id;
@@ -239,14 +231,16 @@ export function App() {
     };
   }, [roomReady, roomSession?.id]);
   useEffect(() => {
-    if (!roomReady) return;
+    if (!roomReady || (route === "admin" && tab !== "artists")) return;
     let alive = true;
     const timer = setTimeout(
       () =>
         Promise.all([
-          api(
-            `/songs?q=${encodeURIComponent(query)}&artist=${encodeURIComponent(artist)}&tag=${encodeURIComponent(tag)}&initials=${encodeURIComponent(tab === "songs" ? initialQuery : "")}${isWebRoom ? `&sort=${songSort}` : ""}`,
-          ),
+          route === "admin"
+            ? []
+            : api(
+                `/songs?q=${encodeURIComponent(query)}&artist=${encodeURIComponent(artist)}&tag=${encodeURIComponent(tag)}&initials=${encodeURIComponent(tab === "songs" ? initialQuery : "")}${isWebRoom ? `&sort=${songSort}` : ""}`,
+              ),
           api(
             "/artists?initials=" +
               encodeURIComponent(tab === "artists" ? initialQuery : ""),
@@ -281,10 +275,16 @@ export function App() {
     if (authenticated && route === "admin")
       api("/admin", undefined, "GET", true)
         .then((value) => {
-          if (live) setAdmin(value);
+          if (live) {
+            setAdmin(value);
+            setAdminError("");
+          }
         })
         .catch((e) => {
-          if (live) notify(e.message);
+          if (live) {
+            setAdminError(e.message);
+            notify(e.message);
+          }
         });
     return () => {
       live = false;
@@ -351,6 +351,34 @@ export function App() {
       );
     setRandomPending(false);
   }
+  if (route === "admin")
+    return (
+      <React.Suspense fallback={<p role="status">正在打开管理后台…</p>}>
+        <AdminWorkspace
+          authenticated={authenticated}
+          login={login}
+          password={password}
+          setPassword={setPassword}
+          loginBusy={loginBusy}
+          message={message}
+          tab={tab}
+          setTab={setTab}
+          state={state}
+          connected={connected}
+          join={join}
+          admin={admin}
+          adminError={adminError}
+          artists={artists}
+          name={name}
+          add={add}
+          control={control}
+          notify={notify}
+          attempt={attempt}
+          refresh={() => setRefresh((n) => n + 1)}
+          refreshTasks={refreshTasks}
+        />
+      </React.Suspense>
+    );
   if (!authenticated && route === "tv")
     return (
       <TvLoginQr
@@ -470,10 +498,7 @@ export function App() {
       className={`app ${route} ${isWebRoom ? "web-room" : ""} ${tab === "stage" ? "stage-home" : ""} ${navigation.entered ? "tv-content-entered" : ""}`}
     >
       <aside className="sidebar">
-        <a
-          className="brand"
-          href={route === "admin" ? "/admin" : isWebRoom ? "/play" : "/tv"}
-        >
+        <a className="brand" href={isWebRoom ? "/play" : "/tv"}>
           <span className="brandmark">
             <Mic2 size={23} />
           </span>
@@ -494,9 +519,7 @@ export function App() {
             独立歌房
           </button>
         )}
-        <p className="nav-label">
-          {route === "admin" ? "管理工作台" : "发现你的下一首"}
-        </p>
+        <p className="nav-label">发现你的下一首</p>
         <nav>
           {route === "tv" && (
             <IconButton
@@ -515,7 +538,7 @@ export function App() {
               setArtist("");
             }}
           >
-            {route === "admin" ? "曲库管理" : "歌名点歌"}
+            歌名点歌
           </IconButton>
           <IconButton
             icon={Users}
@@ -527,7 +550,7 @@ export function App() {
               setArtist("");
             }}
           >
-            {route === "admin" ? "歌星管理" : "歌星点歌"}
+            歌星点歌
           </IconButton>
           {route === "tv" && (
             <IconButton
@@ -555,31 +578,6 @@ export function App() {
           >
             在线找歌
           </IconButton>
-          {route === "admin" && (
-            <>
-              <IconButton
-                icon={Monitor}
-                className={tab === "pc" ? "selected" : ""}
-                onClick={() => setTab("pc")}
-              >
-                PC 整理器
-              </IconButton>
-              <IconButton
-                icon={SlidersHorizontal}
-                className={tab === "ai" ? "selected" : ""}
-                onClick={() => setTab("ai")}
-              >
-                人声分离
-              </IconButton>
-              <IconButton
-                icon={Settings2}
-                className={tab === "settings" ? "selected" : ""}
-                onClick={() => setTab("settings")}
-              >
-                设置与任务
-              </IconButton>
-            </>
-          )}
         </nav>
         <div className="sidebar-bottom">
           {route === "tv" && join && (
@@ -612,18 +610,6 @@ export function App() {
             </button>
           </div>
           <span className="fine">好好唱 · 把日子唱成歌</span>
-          {route === "admin" && (
-            <div className="app-version">
-              <span>v{admin?.version || buildVersion}</span>
-              <a
-                href="https://github.com/xudong7587/haohaochang-KTV"
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub ↗
-              </a>
-            </div>
-          )}
         </div>
       </aside>
       <main tabIndex={-1} onFocusCapture={navigation.onContentFocus}>
@@ -631,13 +617,11 @@ export function App() {
           <div className="breadcrumb">
             {state.room?.code ? `歌房 ${state.room.code}` : "我的客厅"}{" "}
             <span>/</span>{" "}
-            {route === "admin"
-              ? "曲库管理"
-              : route === "mobile"
-                ? "随身点歌台"
-                : isWebRoom
-                  ? "网页歌房"
-                  : "家庭 KTV"}
+            {route === "mobile"
+              ? "随身点歌台"
+              : isWebRoom
+                ? "网页歌房"
+                : "家庭 KTV"}
           </div>
           <div className="header-right">
             {isWebRoom && (
@@ -647,17 +631,6 @@ export function App() {
               >
                 独立歌房
               </button>
-            )}
-            {route === "admin" && (
-              <a
-                className="web-room-link"
-                href="/play"
-                target="_blank"
-                rel="noopener"
-              >
-                <Monitor size={18} />
-                打开网页歌房
-              </a>
             )}
             <span className="connection">
               <span className={`dot ${connected ? "" : "offline"}`} />
@@ -673,20 +646,13 @@ export function App() {
           </div>
         </header>
         <div className="content">
-          {route === "admin" && admin?.readOnlyMedia && (
-            <p className="preview-mode-banner">
-              本地预览 · NAS 媒体只读，任务仅展示快照
-            </p>
-          )}
           {tab === "artist-library" && artist && (
             <ArtistLibrary
               key={artist}
               artist={artist}
-              manage={route === "admin"}
+              manage={false}
               add={add}
-              request={(url, body, method) =>
-                api(url, body, method, route === "admin")
-              }
+              request={api}
               token={roomToken}
               notify={notify}
               refreshProfile={() => setRefresh((n) => n + 1)}
@@ -746,19 +712,15 @@ export function App() {
               </div>
             </section>
           )}
-          {tab === "songs" && route === "admin" && (
-            <LibraryManager
-              request={(url, body, method) => api(url, body, method, true)}
-              notify={notify}
-              onEdit={setEditing}
-            />
-          )}
-          {(tab === "songs" || isPlaylist) && route !== "admin" && (
+          {(tab === "songs" || isPlaylist) && (
             <>
               <div className="section-heading">
                 <div>
                   <h2>
-                    {isPlaylist ? "我的歌单" : artist || (route === "tv" ? "歌名点歌" : "从喜欢的歌开始")}
+                    {isPlaylist
+                      ? "我的歌单"
+                      : artist ||
+                        (route === "tv" ? "歌名点歌" : "从喜欢的歌开始")}
                     <span className="count">{browseSongs.length}</span>
                   </h2>
                   <p>
@@ -902,18 +864,20 @@ export function App() {
                   })}
                 </div>
               </InitialResults>
-              {!browseSongs.length && isPlaylist && (
-                playlist === null ? (
+              {!browseSongs.length &&
+                isPlaylist &&
+                (playlist === null ? (
                   <p role="status">正在读取歌单…</p>
                 ) : (
                   <Empty
                     icon={History}
                     title="歌单还是空的"
                     text="点一首歌完整唱完，它就会出现在这里。"
-                    action={<button onClick={() => setTab("songs")}>去点歌</button>}
+                    action={
+                      <button onClick={() => setTab("songs")}>去点歌</button>
+                    }
                   />
-                )
-              )}
+                ))}
               {!browseSongs.length && !isPlaylist && (
                 <Empty
                   icon={Disc3}
@@ -921,19 +885,11 @@ export function App() {
                   text={
                     query
                       ? "试试拼音首字母，或去在线找歌。"
-                      : route === "admin"
-                        ? "映射 NAS 歌曲目录后，点击「扫描曲库」。"
-                        : "曲库还没有歌曲，请在 NAS 管理后台扫描并准备歌曲。"
+                      : "曲库还没有歌曲，请在 NAS 管理后台扫描并准备歌曲。"
                   }
                   action={
-                    <button
-                      onClick={() =>
-                        route === "admin"
-                          ? setTab("settings")
-                          : setTab("online")
-                      }
-                    >
-                      {route === "admin" ? "查看媒体目录" : "去在线找歌"}
+                    <button onClick={() => setTab("online")}>
+                      去在线找歌
                       <ArrowUpRight size={16} />
                     </button>
                   }
@@ -945,14 +901,8 @@ export function App() {
             <>
               <div className="section-heading">
                 <div>
-                  <h1>
-                    {route === "admin" ? "歌星管理" : "总有一位，唱进心里。"}
-                  </h1>
-                  <p>
-                    {route === "admin"
-                      ? "收藏喜欢的歌星，编辑照片、介绍与歌曲。"
-                      : "按歌手找到你熟悉的旋律。"}
-                  </p>
+                  <h1>总有一位，唱进心里。</h1>
+                  <p>按歌手找到你熟悉的旋律。</p>
                 </div>
                 <Users size={30} />
               </div>
@@ -1121,31 +1071,10 @@ export function App() {
             <OnlineSongs
               initialTitle={query}
               notify={notify}
-              canLogin={route === "admin"}
-              mobile={route !== "admin"}
+              canLogin={false}
+              mobile
               name={name}
             />
-          )}
-          {tab === "settings" && admin && (
-            <>
-              <Settings
-                admin={admin}
-                attempt={attempt}
-                refresh={() => setTaskRefresh((n) => n + 1)}
-              />
-            </>
-          )}
-          {route === "admin" && tab === "pc" && <PcDashboard embedded />}
-          {route === "admin" && tab === "ai" && (
-            <>
-              <div className="section-heading">
-                <div>
-                  <h1>人声分离</h1>
-                  <p>管理电脑与 NAS 的分离服务，自动选择可用设备。</p>
-                </div>
-              </div>
-              <SeparationSettings />
-            </>
           )}
           {route === "mobile" && (
             <section className="reactions-panel">
@@ -1298,14 +1227,6 @@ export function App() {
             <p>二维码暂时不可用，请检查 NAS 连接。</p>
           )}
         </Modal>
-      )}
-      {editing && (
-        <Editor
-          song={editing}
-          close={() => setEditing(null)}
-          attempt={attempt}
-          refresh={() => setRefresh((n) => n + 1)}
-        />
       )}
       <FeedbackToast message={message} />
     </div>

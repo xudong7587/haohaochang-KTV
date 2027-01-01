@@ -1,0 +1,10 @@
+@import "./preview.css";
+@import "./liquid-glass.css";
+@import "./material-refinements.css";
+@import "./popup-scrollbars.css";
+@import "./dock-glass.css";
+@import "./studio.css";
+/* Native popover mechanics. Base styling comes from preview.css; 2.1 optics are isolated above. */
+.sunny-picker { position:fixed; margin:0; left:auto; bottom:auto; color:var(--text); }
+.sunny-picker:popover-open { display:block; animation:pop .18s var(--ease); }
+@media(max-width:720px) { .sunny-picker { left:12px; right:12px!important; top:auto!important; bottom:12px; width:auto; max-height:70vh; } }

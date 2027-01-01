@@ -1,0 +1,648 @@
+/* The record sleeve belongs only to this workspace. SunnyUI still owns the
+   selected material, colour family, control radius and light/dark modes. */
+.hhc-admin {
+  --night: #14142f;
+  --sunlight: #ffbe84;
+}
+html[data-material="clear"] .hhc-admin {
+  --sunny-material-shadow: 0 1px 3px #17163208, 0 10px 32px #1c19430a;
+}
+html[data-material="clear"][data-theme="light"] {
+  --bg: #f3f4f9;
+  --surface-2: #f6f6fb;
+  --text: #1e203b;
+  --text-2: #505371;
+  --line: #e0e1ec;
+  --muted: #646782;
+}
+html[data-material="clear"][data-theme="dark"] {
+  --bg: #101023;
+  --surface: #1b1c32;
+  --surface-2: #24253e;
+  --line: #34364e;
+  --muted: #a8abc5;
+}
+.hhc-admin .sunny-studio .sunny-studio-top {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  color: #fff;
+  background: var(--night);
+  border-bottom: 1px solid #e6eaff14;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.hhc-admin .sunny-studio-top .admin-brand {
+  color: #fff;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+.hhc-admin .sunny-studio-top nav button,
+.hhc-admin .sunny-studio-top .sunny-tools > button,
+.hhc-admin .sunny-tools > .appearance-anchor > .appearance-btn,
+.hhc-admin .admin-play {
+  color: #c5c7e0;
+}
+.hhc-admin .sunny-studio-top nav button:is([aria-current], :hover),
+.hhc-admin .sunny-tools > :is(a, button):hover,
+.hhc-admin
+  .sunny-tools
+  > .appearance-anchor
+  > .appearance-btn:is(:hover, [aria-expanded="true"]) {
+  color: #fff;
+}
+.hhc-admin .sunny-studio-top nav button[aria-current]::after {
+  background: var(--sunlight);
+  inset-inline: 16%;
+}
+.hhc-admin .sunny-tools .sunny-toolbar-badge {
+  color: #2a1732;
+  background: #ffb083;
+  box-shadow: 0 0 0 2px var(--night);
+}
+.hhc-admin .sunny-tools > :is(a, button):hover,
+.hhc-admin
+  .sunny-tools
+  > .appearance-anchor
+  > .appearance-btn:is(:hover, [aria-expanded="true"]) {
+  background: #ffffff14;
+}
+.hhc-admin .sunny-studio-top :is(a, button):focus-visible {
+  outline-color: var(--sunlight);
+  outline-offset: -2px;
+}
+.hhc-admin .sunny-tools .appearance-pop button:focus-visible {
+  outline-color: var(--accent);
+}
+.hhc-admin .sunny-studio .sunny-main:has(.library-cover) {
+  padding-top: 0;
+  width: 100%;
+}
+.hhc-admin .library-workspace > :not(.library-cover),
+.hhc-admin .library-cover .album-index {
+  width: var(--frame);
+  margin-inline: auto;
+}
+.hhc-admin .library-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  margin-bottom: 20px;
+  min-height: clamp(198px, 15.6vw, 238px);
+  padding-block: 26px;
+}
+.album-landscape {
+  position: absolute;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  inset: 0;
+  background: var(--night);
+}
+.album-landscape::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--night), transparent 67%),
+    url("./horizon.svg") right center / auto 100% no-repeat;
+}
+.album-landscape::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--night) 1%, transparent 64%),
+    linear-gradient(to bottom, #14142f52, transparent 18%), var(--grain);
+  opacity: 0.25;
+}
+.hhc-admin .album-index {
+  position: relative;
+  color: white;
+}
+.hhc-admin .album-index > :is(.sunny-summary, .sunny-page-heading) {
+  max-width: min(56%, 690px);
+}
+.hhc-admin .album-index .sunny-page-heading {
+  margin: 0 0 22px;
+  flex-wrap: nowrap;
+}
+.hhc-admin .album-index .sunny-page-heading h1 {
+  color: inherit;
+  font: 760 clamp(28px, 2.5vw, 38px) / 1.25 var(--font);
+  letter-spacing: 0.015em;
+}
+.hhc-admin .album-index .sunny-actions {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.hhc-admin .library-cover .sunny-page-heading button {
+  min-height: 38px;
+  border-radius: calc(12px * var(--corner-scale));
+}
+.hhc-admin .album-index .sunny-actions .btn.primary {
+  color: #281723;
+  background: linear-gradient(110deg, #ffd59f, #ffab85);
+  box-shadow: inset 0 1px 0 #ffffff66;
+  font-weight: 700;
+  padding-inline: 16px;
+}
+.hhc-admin .library-cover .album-index .sunny-page-heading .compact-action {
+  color: #fff;
+  background: #ffffff0f;
+  border: 1px solid #ffffff3b;
+  padding: 0;
+}
+.hhc-admin .album-index button:focus-visible {
+  outline-color: #fff5d0;
+}
+.hhc-admin .album-index .sunny-summary {
+  margin: 0;
+}
+.hhc-admin .library-cover .album-index .sunny-summary .library-tiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.hhc-admin .album-index .library-tiers .sunny-metric {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: start;
+  color: #dbddf7;
+  padding: 8px 6px 9px clamp(14px, 2.5cqi, 20px);
+  gap: 6px;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  min-height: 0;
+}
+.hhc-admin .album-index .library-tiers button:first-child {
+  padding-left: 0;
+}
+.hhc-admin .album-index .library-tiers .sunny-metric::after {
+  background: #e8e9ff38;
+  inset-block: 16%;
+}
+.hhc-admin .album-index .library-tiers .sunny-metric::before {
+  content: none;
+}
+.hhc-admin .album-index .library-tiers .sunny-metric span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  letter-spacing: 0.005em;
+}
+.hhc-admin .album-index .library-tiers .sunny-metric b {
+  color: white;
+  font:
+    580 clamp(25px, 2.1vw, 34px) / 1.14 -apple-system,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.hhc-admin
+  .album-index
+  .library-tiers
+  button[aria-pressed="true"]
+  :is(b, span) {
+  color: var(--sunlight);
+}
+.hhc-admin .album-index .library-tiers button[aria-pressed="true"] span {
+  font-weight: 700;
+}
+.hhc-admin .album-index .library-tiers button[aria-pressed="true"] span::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.hhc-admin .album-index .library-tiers button:focus-visible {
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.hhc-admin .library-collection[data-empty="true"] > .list-toolbar {
+  display: none;
+}
+.hhc-admin .library-collection[data-empty="true"] .admin-empty {
+  padding-block: clamp(48px, 8vh, 94px);
+}
+.hhc-admin .library-collection[data-empty="true"] .admin-empty button {
+  min-height: 42px;
+  padding-inline: 18px;
+}
+/* Separate the song, its readiness and its missing tracks on wide screens. */
+.hhc-admin .library-rows .resource-state,
+.hhc-admin .library-rows .resource-coverage {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.hhc-admin .resource-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--text);
+}
+.hhc-admin .resource-label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.hhc-admin .resource-state[data-state="ready"] .resource-label::before {
+  background: var(--success);
+}
+.hhc-admin
+  .resource-state:is([data-state="running"], [data-state="preparing"])
+  .resource-label::before {
+  background: var(--accent);
+}
+.hhc-admin .resource-state[data-state="error"] .resource-label::before {
+  background: var(--danger);
+}
+.hhc-admin .resource-format {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.hhc-admin .library-rows .resource-coverage {
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+}
+.hhc-admin .resource-parts,
+.hhc-admin .resource-parts span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 13px;
+}
+.hhc-admin .resource-parts span {
+  gap: 5px;
+  color: var(--text-2);
+}
+.hhc-admin .resource-parts svg {
+  color: var(--muted);
+}
+.hhc-admin .draft-note {
+  color: var(--warning);
+}
+.hhc-admin .row-primary-actions .row-action-icon {
+  display: none;
+}
+.hhc-admin .library-list .row-primary-actions {
+  margin-inline-start: auto !important;
+}
+.hhc-admin .library-rows .workbench-row > header button.primary {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  box-shadow: none;
+  border-color: transparent;
+}
+.hhc-admin .library-rows .workbench-row > header button[aria-expanded] {
+  color: var(--text-2);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+.hhc-admin .library-rows .workbench-row .row-menu summary {
+  color: var(--text-2);
+}
+.hhc-admin .library-posters .resource-state {
+  display: flex;
+  align-items: center;
+  gap: 4px 9px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.hhc-admin .library-posters .resource-format {
+  margin: 0;
+}
+.hhc-admin .library-posters .resource-coverage {
+  order: 4;
+  margin-top: 9px;
+}
+.hhc-admin .library-posters .resource-parts {
+  display: flex;
+  gap: 2px 8px;
+}
+.hhc-admin .library-posters .resource-parts svg {
+  display: none;
+}
+.hhc-admin .library-list .resource-coverage .resource-parts {
+  display: flex;
+  margin-top: 3px;
+}
+@media (min-width: 1101px) {
+  .hhc-admin .library-list .workbench-row > header:has(.resource-state) {
+    display: grid;
+    grid-template-columns:
+      16px 54px minmax(140px, 1fr) minmax(128px, 0.5fr)
+      minmax(244px, 1fr) minmax(220px, auto);
+    column-gap: 16px;
+    align-items: center;
+    min-height: 86px;
+  }
+  .hhc-admin .library-list .resource-parts {
+    max-width: 370px;
+  }
+  .hhc-admin .library-list .row-primary-actions {
+    grid-column: 6;
+  }
+}
+
+@media (min-width: 1151px) and (max-width: 1200px) {
+  .hhc-admin .sunny-studio-top > div {
+    gap: 24px;
+  }
+  .hhc-admin .sunny-studio-top nav {
+    gap: 18px;
+  }
+}
+@media (min-width: 721px) and (max-width: 835px) {
+  .hhc-admin .album-index .library-tiers .sunny-metric span svg {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .hhc-admin .library-list .resource-coverage {
+    display: flex;
+    align-items: baseline;
+    flex: 1 0 100%;
+    gap: 8px;
+    order: 5;
+    padding-left: 98px;
+  }
+  .hhc-admin .library-list .resource-coverage .resource-parts {
+    margin: 0;
+  }
+  .hhc-admin .library-list .workbench-row > header {
+    row-gap: 7px;
+  }
+  .hhc-admin .album-index > :is(.sunny-summary, .sunny-page-heading) {
+    max-width: 57%;
+  }
+}
+@media (max-width: 960px) {
+  .hhc-admin .library-cover {
+    min-height: 185px;
+    padding-block: 20px;
+    margin-bottom: 14px;
+  }
+  .hhc-admin .album-index .sunny-page-heading {
+    margin-bottom: 15px;
+  }
+  .hhc-admin .library-cover .sunny-page-heading button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .album-landscape::before {
+    background-size:
+      100% 100%,
+      auto 100%;
+    background-position:
+      center,
+      right -80px center;
+  }
+}
+@media (max-width: 720px) {
+  .hhc-admin .library-cover {
+    min-height: 186px;
+    padding: 16px 0 10px;
+  }
+  .hhc-admin .album-index > :is(.sunny-summary, .sunny-page-heading) {
+    max-width: none;
+  }
+  .hhc-admin .album-index .sunny-page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 8px;
+    gap: 1px;
+  }
+  .album-landscape::before {
+    background:
+      linear-gradient(90deg, #14142f 0, #14142fa6 28%, transparent 60%),
+      linear-gradient(180deg, transparent 44%, #14142ffd 71%),
+      url("./horizon.svg") right clamp(-121px, calc(27vw - 195px), 0px) top /
+        auto 141px no-repeat;
+  }
+  .hhc-admin .album-index .sunny-actions {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 0;
+  }
+  .hhc-admin .library-cover .album-index .sunny-page-heading .compact-action {
+    color: #e2e2f5;
+    border: 0;
+    background: transparent;
+  }
+  .hhc-admin .album-index .sunny-actions .compact-action::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    height: 13px;
+    width: 1px;
+    background: #ffffff47;
+  }
+  .hhc-admin .library-cover .album-index .sunny-actions .btn.primary {
+    padding: 0 13px 0 0;
+    color: var(--sunlight);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .hhc-admin .library-cover .album-index .sunny-actions .btn.primary:active {
+    color: white;
+  }
+  .hhc-admin .album-index .library-tiers .sunny-metric {
+    padding: 10px 2px;
+    justify-items: center;
+  }
+  .hhc-admin .album-index .library-tiers .sunny-metric span {
+    font-size: 12px;
+  }
+  .hhc-admin .album-index .library-tiers .sunny-metric span svg {
+    display: none;
+  }
+  .hhc-admin
+    .album-index
+    .library-tiers
+    button[aria-pressed="true"]
+    span::after {
+    left: calc(50% - 12px);
+  }
+  .hhc-admin .library-list .resource-coverage {
+    padding: 0;
+    font-size: 11px;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .hhc-admin .library-list .resource-state {
+    text-align: right;
+    font-size: 11px;
+    flex: 0 1 auto;
+    max-width: 36%;
+  }
+  .hhc-admin .library-list .workbench-row > header:has(.resource-state) {
+    row-gap: 7px;
+    padding-block: 14px 4px;
+  }
+  .hhc-admin .library-list .workbench-row > header .row-primary-actions {
+    order: 6;
+    gap: 0 4px;
+    justify-content: flex-end;
+    margin-block-start: -4px !important;
+  }
+  .hhc-admin .library-list .row-primary-actions .row-action-icon {
+    display: block;
+  }
+  .hhc-admin
+    .library-rows
+    .workbench-row
+    > header
+    .row-primary-actions
+    > button {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    padding-inline: 7px;
+    min-height: 44px;
+    gap: 5px;
+  }
+  .hhc-admin .library-list .workbench-row .row-menu {
+    margin-left: 0;
+  }
+  .hhc-admin .library-list .workbench-row .row-menu summary {
+    width: 44px;
+  }
+  .hhc-admin
+    .library-rows
+    .workbench-row
+    > header
+    .row-primary-actions
+    > button:enabled:is(:hover, :active) {
+    background: var(--highlight);
+    color: var(--accent);
+  }
+  .hhc-admin
+    .library-posters
+    .workbench-row
+    > header
+    .row-primary-actions
+    > button {
+    padding-inline: 2px;
+  }
+  .hhc-admin .library-list .resource-identity strong {
+    font-size: 14px;
+  }
+  .hhc-admin .library-list .resource-parts {
+    gap: 2px 8px;
+  }
+  .hhc-admin .library-list .resource-parts svg {
+    display: none;
+  }
+  .hhc-admin .library-list .resource-coverage .resource-parts {
+    margin: 0;
+  }
+  .hhc-admin .library-posters .resource-state {
+    gap: 3px;
+    flex-direction: column;
+    align-items: start;
+    font-size: 11px;
+  }
+}
+@media (max-width: 355px) {
+  .hhc-admin .album-index .library-tiers .sunny-metric span {
+    font-size: 11px;
+  }
+  .hhc-admin .library-list .resource-artwork {
+    width: 40px;
+    height: 40px;
+  }
+  .hhc-admin .library-list .resource-coverage {
+    gap: 5px;
+  }
+}
+@media (hover: hover) {
+  .hhc-admin .library-cover .album-index .sunny-actions button:hover {
+    color: #281723;
+    filter: brightness(1.08);
+  }
+  .hhc-admin .library-cover .album-index .sunny-actions .compact-action:hover {
+    color: #fff;
+    background-color: #ffffff24;
+    border-color: #ffffff55;
+  }
+  .hhc-admin .album-index .library-tiers .sunny-metric:hover {
+    color: white;
+    background: #ffffff0c;
+  }
+  .hhc-admin
+    .library-list
+    .workbench-row:hover:not(:has(.workbench-dialog[open])) {
+    background: color-mix(in srgb, var(--accent) 3%, transparent);
+  }
+  .hhc-admin
+    .library-rows
+    .workbench-row
+    > header
+    button:is([aria-expanded], .primary):hover {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+@media (forced-colors: active) {
+  .album-landscape {
+    display: none;
+  }
+  .hhc-admin .resource-label::before {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hhc-admin
+    .album-index
+    .library-tiers
+    .sunny-metric[aria-pressed="true"]
+    span::after {
+    animation: mark-tier 200ms var(--ease);
+  }
+  @keyframes mark-tier {
+    from {
+      transform: scaleX(0.28);
+      opacity: 0.45;
+    }
+  }
+}
+
+/* A zero-frost picker needs the same quiet background over the illustrated
+   masthead as over album thumbnails. Keep the uncovered controls at full contrast. */
+@media (forced-colors: none) {
+  .hhc-admin .library-cover[data-under-glass] {
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(var(--picker-start) - 12px),
+      #0002 var(--picker-start),
+      #0002 var(--picker-end),
+      #000 calc(var(--picker-end) + 12px)
+    );
+  }
+}

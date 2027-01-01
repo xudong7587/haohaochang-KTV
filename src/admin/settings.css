@@ -1,0 +1,366 @@
+/* Settings and service controls share one reading surface per section. */
+.hhc-admin :is(.settings-surface, .separation-settings) {
+  --inset: clamp(14px, 1.85vw, 28px);
+  padding: var(--inset);
+  scroll-margin-top: calc(var(--bar) + 20px);
+  overflow-wrap: anywhere;
+}
+.hhc-admin :is(.settings-surface, .separation-settings) .settings-card {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.hhc-admin .settings-surface > div:not([hidden]) ~ div:not([hidden]),
+.hhc-admin .settings-surface .settings-card + .settings-card {
+  border-top: 1px solid var(--rule);
+  margin-top: var(--inset);
+  padding-top: var(--inset);
+}
+.hhc-admin .settings-surface .section-heading {
+  margin: 0 0 14px;
+}
+.hhc-admin .settings-surface .section-heading h3 {
+  margin: 0;
+}
+.hhc-admin .settings-surface .revoke-sessions {
+  color: var(--danger);
+  margin-top: 24px;
+}
+.hhc-admin :is(.organize-row > div, .organize-fields, .settings-card label) {
+  min-width: 0;
+}
+.hhc-admin .settings-surface .lyrics-tuning input[type="range"] {
+  accent-color: var(--accent);
+}
+.hhc-admin :is(.settings-surface, .separation-settings) .modal-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+
+/* The same TaskList is used in the catalogue, settings and embedded PC page. */
+.hhc-admin .task-board {
+  container-type: inline-size;
+}
+.hhc-admin .task-overview {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.hhc-admin .task-overview > button {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text-2);
+  box-shadow: none;
+}
+.hhc-admin .task-overview > button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--highlight);
+}
+.hhc-admin .task-overview span,
+.hhc-admin .task-overview > button[data-tone] strong,
+.hhc-admin .task-overview strong {
+  color: inherit;
+  font-size: 13px;
+}
+.hhc-admin .task-overview strong {
+  font-weight: 700;
+}
+.hhc-admin .task-group {
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+.hhc-admin .task-group .group-heading {
+  border-radius: var(--curve);
+}
+.hhc-admin .task-item {
+  border-color: var(--rule);
+  padding-inline: 12px;
+}
+.hhc-admin .task-item:first-child {
+  border-top: 0;
+}
+.hhc-admin .task-line .task-title {
+  justify-content: flex-start;
+  background: transparent;
+  border: 0;
+  padding: 10px 0;
+  box-shadow: none;
+}
+.hhc-admin .task-title > svg,
+.hhc-admin .task-title small,
+.hhc-admin .task-detail small,
+.hhc-admin .task-status {
+  color: var(--text-2);
+}
+.hhc-admin .task-status.running {
+  color: var(--accent);
+}
+.hhc-admin .task-status.history {
+  color: var(--success);
+}
+.hhc-admin .task-status.attention,
+.hhc-admin .settings-card .task-error-preview {
+  color: var(--warning);
+}
+.hhc-admin .task-meter progress {
+  accent-color: var(--accent);
+  min-width: 0;
+}
+.hhc-admin .task-actions:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 40%;
+}
+.hhc-admin .task-detail {
+  border-color: var(--rule);
+  background: transparent;
+  padding: 12px 0 12px 25px;
+  margin: 0;
+}
+.hhc-admin .task-detail pre {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+@container (max-width: 580px) {
+  .hhc-admin .task-item {
+    padding-inline: 4px;
+  }
+  .hhc-admin .task-line {
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .hhc-admin .task-stage {
+    width: 36%;
+    overflow-wrap: anywhere;
+  }
+  .hhc-admin .task-actions:not(:empty) {
+    flex-basis: 100%;
+    max-width: 100%;
+    padding: 0 0 10px 25px;
+  }
+  .hhc-admin .task-board .list-pagination {
+    flex-wrap: wrap;
+    padding-inline: 4px;
+  }
+}
+
+/* Embedded PC monitor. Keep resource readings on one line at phone widths. */
+.hhc-admin :is(.pc-monitor, .pc-tasks) {
+  padding: var(--space);
+  overflow-wrap: anywhere;
+}
+.hhc-admin .pc-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 18px;
+  flex-wrap: wrap;
+}
+.hhc-admin .pc-status strong {
+  font-size: 15px;
+}
+.hhc-admin .pc-status strong::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 9px 2px 0;
+  border-radius: 50%;
+  background: var(--warning);
+}
+.hhc-admin .pc-status strong[data-online="true"]::before {
+  background: var(--success);
+}
+.hhc-admin .pc-status span,
+.hhc-admin .pc-hardware,
+.hhc-admin .pc-guidance {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.hhc-admin .pc-meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 4vw, 64px);
+  margin: 18px 0 14px;
+}
+.hhc-admin .pc-meters > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.hhc-admin .pc-meters span {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 550;
+}
+.hhc-admin .pc-meters strong {
+  font-size: clamp(17px, 2vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.hhc-admin .pc-meters meter {
+  width: 100%;
+  height: 6px;
+  border: none;
+  border-radius: 5px;
+  background: var(--rule);
+  appearance: none;
+}
+.hhc-admin .pc-meters meter::-webkit-meter-bar {
+  border: 0;
+  background: transparent;
+}
+.hhc-admin .pc-meters meter::-webkit-meter-optimum-value {
+  border-radius: 5px;
+  background: var(--accent);
+}
+.hhc-admin .pc-meters meter::-moz-meter-bar {
+  border-radius: 5px;
+  background: var(--accent);
+}
+.hhc-admin .pc-hardware summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.hhc-admin .pc-monitor p {
+  margin: 8px 0 0;
+}
+.hhc-admin .pc-guidance a {
+  display: inline-block;
+  color: var(--accent);
+  margin-top: 10px;
+}
+.hhc-admin .pc-tasks {
+  margin-top: 18px;
+}
+@media (max-width: 570px) {
+  .hhc-admin .pc-meters span {
+    flex-basis: 100%;
+  }
+  .hhc-admin .pc-embedded .sunny-actions {
+    width: 100%;
+    gap: 8px;
+  }
+  .hhc-admin .pc-embedded .sunny-actions button {
+    flex: 1 1 auto;
+  }
+}
+
+/* Compare the three services side by side. PC discovery spans the full row. */
+.hhc-admin .separation-settings {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--inset);
+}
+.hhc-admin .separation-settings .checkbox,
+.hhc-admin .separation-settings > p,
+.hhc-admin .separation-discovery p {
+  margin: 0;
+}
+.hhc-admin .separation-overview .checkbox {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 650;
+}
+.hhc-admin .separation-providers {
+  gap: 0;
+  border-block: 1px solid var(--rule);
+  padding-block: var(--inset);
+}
+.hhc-admin .separation-provider:not(:last-child) {
+  padding-inline-end: var(--inset);
+}
+.hhc-admin .separation-provider + .separation-provider {
+  border-inline-start: 1px solid var(--rule);
+  padding-inline-start: var(--inset);
+}
+.hhc-admin .separation-provider-heading {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.hhc-admin .separation-provider-heading h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.hhc-admin .separation-order {
+  background: transparent;
+  width: auto;
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.hhc-admin .separation-state {
+  margin-inline-start: auto;
+  color: var(--text-2);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.hhc-admin .separation-state.ready {
+  color: var(--success);
+}
+.hhc-admin .separation-settings .separation-provider p {
+  min-height: 3.3em;
+  color: var(--text-2);
+}
+.hhc-admin .separation-provider small {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.hhc-admin .separation-discovery {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.hhc-admin .separation-discovery p {
+  flex: 1 1 260px;
+  color: var(--text-2);
+}
+.hhc-admin .separation-settings > details.settings-card {
+  border-top: 1px solid var(--rule);
+  padding-top: var(--inset);
+}
+.hhc-admin .separation-settings > details > form {
+  padding-top: 16px;
+}
+
+@media (max-width: 1100px) {
+  .hhc-admin .separation-provider:not(:last-child) {
+    padding-inline-end: 0;
+    padding-bottom: var(--inset);
+  }
+  .hhc-admin .separation-provider + .separation-provider {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    padding: var(--inset) 0 0;
+  }
+  .hhc-admin .separation-settings .separation-provider p {
+    min-height: 0;
+  }
+}
+@media (max-width: 600px) {
+  .hhc-admin .separation-discovery :is(p, .checkbox) {
+    flex-basis: 100%;
+  }
+  .hhc-admin .organize-fields {
+    flex-direction: column;
+  }
+}

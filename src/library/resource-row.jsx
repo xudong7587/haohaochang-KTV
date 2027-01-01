@@ -1,4 +1,13 @@
 import React, { useEffect, useReducer, useState } from "react";
+import {
+  MoreHorizontal,
+  Film,
+  Mic2,
+  Guitar,
+  TextQuote,
+  WandSparkles,
+  Pencil,
+} from "lucide-react";
 import { WorkbenchDialog } from "../workbench-dialog.jsx";
 import { createDraft, draftReducer, isRevisionConflict } from "./draft.js";
 import { VideoConfirmation, validOffset } from "./video-confirmation.jsx";
@@ -8,6 +17,12 @@ import { PosterEditor } from "./poster-editor.jsx";
 import { VideoRefresh } from "./video-refresh.jsx";
 import { videoQuality } from "./video-quality.js";
 
+const resourceIcons = {
+  video: Film,
+  vocal: Mic2,
+  backing: Guitar,
+  lyrics: TextQuote,
+};
 const resourceNames = {
   video: "视频画面",
   vocal: "原唱音轨",
@@ -22,6 +37,7 @@ export function ResourceRow({
   busy,
   notify: notifyPage,
   onEdit,
+  onOpen,
   hidden,
   collapseKey,
   selected,
@@ -44,7 +60,23 @@ export function ResourceRow({
     setDeletion(null);
   }, [collapseKey, hidden, dialogOnly]);
   const [deletion, setDeletion] = useState(null);
+  const [menu, setMenu] = useState(null);
+  useEffect(() => {
+    if (!menu) return;
+    const dismiss = (e) => {
+      if (!menu.contains(e.target)) menu.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [menu]);
   busy = busy || row.processing;
+  const canDelete =
+    row.tier !== "standard" &&
+    (!review || row.songId || row.inbox || row.kind === "import");
   const deleteSongId = row.inbox ? undefined : review ? row.songId : row.id;
   const deleteBase = deleteSongId
     ? "/admin/library/" + deleteSongId
@@ -234,6 +266,19 @@ export function ResourceRow({
       notify(result.note || "识别资料已放入草稿，请核对后保存");
     });
   }
+  const removeAction = !review && !row.inbox && (
+    <button
+      disabled={busy}
+      onClick={() =>
+        run(async () => {
+          await request("/admin/library/" + row.id, {}, "DELETE");
+          notify("已移出曲库，可在已隐藏页恢复");
+        })
+      }
+    >
+      移出曲库
+    </button>
+  );
   return (
     <article
       className={`workbench-row ${dialogOnly ? "dialog-only" : ""}`}
@@ -251,12 +296,22 @@ export function ResourceRow({
           />
         )}
         <div className="resource-artwork">
-          <SongArtwork song={row} token={roomToken} size={30} />
+          <SongArtwork
+            song={row}
+            token={roomToken}
+            size={30}
+            sleeve={!!onSelect && !!row.title}
+          />
         </div>
         <div className="resource-identity">
-          <strong>{row.title || "未识别歌名"}</strong>
+          <strong title={row.title}>{row.title || "未识别歌名"}</strong>
           <p>
-            {row.artist || "未识别歌手"} ·{" "}
+            {row.artist || "未识别歌手"}
+            {draft.dirty && <span className="draft-note"> · 草稿未保存</span>}
+          </p>
+        </div>
+        <div className="resource-state" data-state={row.status || row.kind}>
+          <span className="resource-label">
             {{
               ready: "播放资源已准备",
               new: "等待处理",
@@ -268,10 +323,28 @@ export function ResourceRow({
               running: "处理中",
               "waiting-worker": "等待 PC 上线",
             }[row.status || row.kind] || "待处理"}
-            {draft.dirty ? " · 草稿未保存" : ""}
-            {` · ${videoQuality(row)}`}
-          </p>
+          </span>
+          <span className="resource-format">
+            {videoQuality(row)}
+            {!row.hasPoster && " · 缺封面"}
+          </span>
         </div>
+        {row.missing?.length > 0 && (
+          <small className="resource-coverage">
+            {row.status === "ready" ? "可补充" : "待准备"}
+            <span className="resource-parts">
+              {row.missing.map((name) => {
+                const Icon = resourceIcons[name];
+                return (
+                  <span key={name}>
+                    {Icon && <Icon size={14} aria-hidden="true" />}
+                    {resourceNames[name] || name}
+                  </span>
+                );
+              })}
+            </span>
+          </small>
+        )}
         <div className="actions row-primary-actions">
           {(row.inbox || row.localIntakeAvailable) &&
             row.intakeStage !== "staged" && (
@@ -294,35 +367,17 @@ export function ResourceRow({
                 自动补齐元数据
               </button>
             )}
-          {row.tier !== "standard" &&
-            (!review || row.songId || row.inbox || row.kind === "import") && (
-              <button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    const plan = await request(
-                      deleteBase + "/delete-preview",
-                      deleteSongId ? undefined : deletePayload,
-                      deleteSongId ? "GET" : "POST",
-                    );
-                    await request(
-                      deleteBase + "/delete-files",
-                      { ...deletePayload, token: plan.token },
-                      "POST",
-                    );
-                    notify("歌曲及对应媒体已删除");
-                  })
-                }
-              >
-                删除歌曲
-              </button>
-            )}
           {row.tier !== "standard" && (
             <button
               className="primary"
               disabled={busy || draft.conflict}
               onClick={organize}
             >
+              <WandSparkles
+                className="row-action-icon"
+                aria-hidden="true"
+                size={15}
+              />
               {row.intakeStage === "staged"
                 ? "确认并入库"
                 : row.tier === "audio"
@@ -333,33 +388,64 @@ export function ResourceRow({
           <button
             aria-expanded={open}
             onClick={() => {
+              onOpen?.();
               setPane("metadata");
               setOpen(true);
             }}
           >
+            <Pencil className="row-action-icon" aria-hidden="true" size={15} />
             编辑歌曲
           </button>
-          {!review && !row.inbox && (
-            <button
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await request("/admin/library/" + row.id, {}, "DELETE");
-                  notify("已移出曲库，可在已隐藏页恢复");
-                })
+          {canDelete ? (
+            <details
+              className="row-menu"
+              onToggle={(event) =>
+                setMenu(event.currentTarget.open ? event.currentTarget : null)
               }
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector("summary").focus();
+                }
+              }}
             >
-              移出曲库
-            </button>
+              <summary aria-label="更多歌曲操作" title="更多歌曲操作">
+                <MoreHorizontal size={19} />
+              </summary>
+              <div
+                onClick={(event) => {
+                  event.currentTarget.parentElement.open = false;
+                }}
+              >
+                {removeAction}{" "}
+                <button
+                  className="delete-song"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const plan = await request(
+                        deleteBase + "/delete-preview",
+                        deleteSongId ? undefined : deletePayload,
+                        deleteSongId ? "GET" : "POST",
+                      );
+                      await request(
+                        deleteBase + "/delete-files",
+                        { ...deletePayload, token: plan.token },
+                        "POST",
+                      );
+                      notify("歌曲及对应媒体已删除");
+                    })
+                  }
+                >
+                  删除歌曲
+                </button>
+              </div>
+            </details>
+          ) : (
+            removeAction
           )}
         </div>
       </header>
-      {row.missing?.length > 0 && (
-        <small className="resource-coverage">
-          {row.status === "ready" ? "可补充：" : "待准备："}
-          {row.missing.map((name) => resourceNames[name] || name).join(" · ")}
-        </small>
-      )}
       <WorkbenchDialog
         open={open}
         onClose={() => {

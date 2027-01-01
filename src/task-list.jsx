@@ -74,6 +74,7 @@ export function TaskList({
   label = "任务",
   activeOnly = false,
   historyOnly = false,
+  showAttentionStatus = false,
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -192,6 +193,7 @@ export function TaskList({
                           className="task-item"
                           key={j.id}
                           data-task-id={j.id}
+                          data-status={j.status}
                         >
                           <div className="task-line">
                             <button
@@ -223,6 +225,12 @@ export function TaskList({
                             </button>
                             <div className="task-stage">
                               <span className={`task-status ${taskGroup(j)}`}>
+                                {showAttentionStatus &&
+                                statusLabels[j.status] &&
+                                statusLabels[j.status] !== stage &&
+                                taskGroup(j) === "attention"
+                                  ? statusLabels[j.status] + " · "
+                                  : ""}
                                 {stage}
                               </span>
                               {Number.isFinite(pct) && !completedTask(j) && (

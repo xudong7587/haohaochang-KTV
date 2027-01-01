@@ -1,0 +1,952 @@
+/* Only imported with the administration route. */
+:root {
+  background: var(--bg);
+  --border: var(--line);
+  --control-radius: calc(12px * var(--corner-scale, 1));
+  --space: clamp(14px, 1.75vw, 28px);
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+.hhc-admin [hidden] {
+  display: none !important;
+}
+.hhc-admin :is(button, a, input, textarea, select, summary):focus-visible,
+.admin-login :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hhc-admin .sunny-studio-top nav button:focus-visible {
+  outline-offset: -3px;
+}
+.admin-brand,
+.admin-play,
+.admin-status,
+.admin-login form > a:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.admin-brand {
+  gap: 10px;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+}
+.admin-brand img {
+  width: 34px;
+  height: 34px;
+}
+.admin-play {
+  height: 36px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 9px;
+  border-radius: var(--curve);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.admin-play:hover {
+  color: var(--accent);
+  background: var(--highlight);
+}
+.admin-status .dot {
+  background: var(--success);
+}
+.admin-status .offline {
+  background: var(--warning);
+}
+.sunny-footer {
+  color: var(--text-2);
+  flex-wrap: wrap;
+}
+.hhc-admin .sunny-main {
+  min-width: 0;
+}
+.hhc-admin .sunny-studio-top > div {
+  flex: 0 0 var(--frame);
+}
+.hhc-admin .sunny-brand {
+  min-width: 29px;
+  overflow: hidden;
+}
+.hhc-admin .sunny-tools {
+  flex-shrink: 0;
+}
+.hhc-admin nav button {
+  border-radius: var(--curve);
+}
+.hhc-admin .sunny-studio-top nav button {
+  border-radius: 0;
+}
+.hhc-admin :is(button, a) svg {
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.hhc-admin .sunny-studio-picker [role="radio"] {
+  min-height: 0;
+}
+.admin-page {
+  min-width: 0;
+}
+.admin-page :where(h1, h2, h3, h4, p, small, label, strong, code) {
+  overflow-wrap: anywhere;
+}
+.admin-page :where(p, small, label) {
+  color: var(--text-2);
+}
+.admin-page :where(h2, h3) {
+  color: var(--text);
+  letter-spacing: 0;
+}
+.admin-page h2 {
+  font-size: 17px;
+}
+.admin-page :is(.section-heading, .settings-card) p,
+.admin-page :is(.section-heading, .settings-card) label {
+  color: var(--text-2);
+}
+.admin-page .settings-card {
+  background: var(--mat-fill);
+  border-color: var(--mat-edge);
+  border-radius: var(--r-panel);
+  box-shadow: var(--mat-shadow);
+}
+.admin-page .settings-card :is(h2, h3, strong) {
+  color: var(--text);
+}
+.admin-page .settings-card :is(code, pre) {
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+.hhc-admin .actions {
+  flex-wrap: wrap;
+}
+.hhc-admin .admin-page .checkbox {
+  color: var(--text-2);
+}
+.hhc-admin
+  :is(.admin-page, dialog)
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="range"]),
+    textarea,
+    select
+  ),
+.admin-login input {
+  background: var(--mat-control);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--control-radius);
+  box-shadow: none;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  font-family: inherit;
+}
+.hhc-admin select option {
+  background: var(--surface);
+}
+.hhc-admin .admin-page :is(input[type="checkbox"], input[type="radio"]) {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.hhc-admin .admin-page .list-search input {
+  padding-inline-start: 38px;
+}
+.hhc-admin .list-search > svg,
+.hhc-admin input::placeholder,
+.admin-login input::placeholder {
+  color: var(--muted);
+}
+.hhc-admin
+  :is(.admin-page, dialog)
+  button:where(:not(.sunny-metric, .sunny-sections button, .btn)),
+.admin-player button {
+  min-height: 36px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 530;
+  gap: 6px;
+  border-radius: var(--control-radius);
+  background: var(--mat-control);
+  color: var(--text-2);
+  border: 1px solid var(--line);
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s,
+    transform 0.16s;
+}
+.hhc-admin :is(.admin-page, dialog) button.primary:not(.btn),
+.admin-login .btn.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+  font-weight: 620;
+}
+.hhc-admin
+  .admin-page
+  :is(button[aria-pressed="true"], button.active):not(.sunny-metric),
+.hhc-admin .admin-player .active-control {
+  background: var(--highlight);
+  color: var(--accent);
+  border-color: transparent;
+}
+.hhc-admin .admin-page :is(.list-pagination, .group-heading) {
+  color: var(--text-2);
+  background: transparent;
+}
+.hhc-admin .list-pagination {
+  flex-wrap: wrap;
+  padding: 14px var(--space);
+}
+.hhc-admin .list-pagination .actions {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+.hhc-admin .list-pagination .actions button {
+  width: auto;
+}
+.hhc-admin .admin-page .group-heading {
+  justify-content: flex-start;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  border: 0;
+  min-height: 44px;
+}
+.hhc-admin .group-heading :is(span, small) {
+  color: var(--text-2);
+}
+.hhc-admin .admin-page .group-heading strong {
+  color: var(--text);
+}
+.hhc-admin .admin-page .admin-empty {
+  grid-column: 1/-1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(48px, 8vh, 94px) 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.admin-empty h3 {
+  margin: 19px 0 5px;
+  font-size: 17px;
+  font-weight: 620;
+}
+.admin-empty p {
+  font-size: 13px;
+  margin: 0;
+}
+.hhc-admin .admin-page .admin-empty button {
+  margin-top: 18px;
+  color: var(--accent);
+  background: var(--highlight);
+  border-color: transparent;
+}
+.hhc-admin .admin-page .admin-empty button:hover {
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+}
+.hhc-admin dialog {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--r-panel);
+}
+.hhc-admin dialog::backdrop {
+  background: rgb(16 27 54 / 0.24);
+  backdrop-filter: blur(3px);
+}
+.hhc-admin dialog :is(.modal-head, .detail-save-actions) {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.hhc-admin dialog :is(.fine, p, small, .note, label),
+.hhc-admin .admin-page .muted {
+  color: var(--text-2);
+}
+.hhc-admin
+  dialog
+  :is(
+    .settings-card,
+    .resource-maintenance details,
+    .lyrics-candidate,
+    .poster-editor-preview,
+    .poster-candidate img
+  ) {
+  background: var(--surface-2);
+  border-color: var(--line);
+  box-shadow: none;
+}
+.hhc-admin dialog .lyrics-candidate.selected {
+  border-color: var(--accent);
+}
+.hhc-admin dialog .dialog-feedback {
+  background: var(--surface-2);
+  color: var(--success);
+  border-color: var(--line);
+}
+.hhc-admin
+  :is(.error, [role="alert"], .lyrics-candidate-warning, .poster-search-error),
+.admin-login [role="alert"] {
+  color: var(--danger);
+}
+html[data-material] .toast {
+  opacity: 1;
+  transform: translateX(-50%);
+  bottom: clamp(24px, 4vh, 54px);
+  line-height: 1.6;
+  width: max-content;
+  max-width: calc(100vw - 36px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.hhc-admin .preview-mode-banner {
+  background: var(--highlight);
+  color: var(--text-2);
+}
+
+/* Illustrated sleeve and record for an empty shelf. */
+.sleeve {
+  position: relative;
+  width: 125px;
+  aspect-ratio: 1.46;
+  transform: rotate(-7deg);
+  isolation: isolate;
+}
+.sleeve::before,
+.sleeve::after,
+.sleeve i {
+  position: absolute;
+  content: "";
+  aspect-ratio: 1;
+  display: block;
+}
+.sleeve::before {
+  inset: 3% 0 3% auto;
+  border-radius: 50%;
+  height: 94%;
+  background:
+    repeating-radial-gradient(circle, #17213b00 0 2px, #8699bd30 2.5px 3px),
+    conic-gradient(
+      from 19deg,
+      #0f1428,
+      #58627a 11%,
+      #14192c 22%,
+      #19203b 38%,
+      #57617c 44%,
+      #0b0f20 51%,
+      #384154 72%,
+      #0f1428
+    );
+  box-shadow:
+    inset 0 0 0 2px #171c32,
+    0 8px 15px #11182d24;
+}
+.sleeve i {
+  width: 24%;
+  top: 50%;
+  right: 20.15%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    #121625 8%,
+    #ffedcb 9% 14%,
+    #ff936e 15% 59%,
+    #ffe1ac 60% 63%,
+    #fa8668 64%
+  );
+}
+.sleeve::after {
+  inset: 0 auto 0 0;
+  height: 100%;
+  background: url("./sleeve.svg") center/cover;
+  border-radius: 3%;
+  box-shadow:
+    inset 1px 1px 0 #fff2,
+    1px 3px 8px #0c143733,
+    0 15px 24px -8px #15144d55;
+}
+/* One landscape continues from the sign-in screen into the catalogue. */
+.admin-login {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  background: #14142f;
+  color: #fff;
+  padding: 32px max(6vw, calc(50vw - 640px));
+}
+.login-album {
+  width: clamp(322px, 31vw, 394px);
+  margin-inline-start: 3vw;
+}
+.album-art {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      #14142f 0%,
+      #14142ff0 23%,
+      #14142fc2 35%,
+      transparent 62%
+    ),
+    linear-gradient(
+        to bottom,
+        #14142f,
+        transparent 23%,
+        transparent 78%,
+        #14142f
+      )
+      center / 100% min(58vw, 93vh) no-repeat,
+    url("./horizon.svg") 71.45% 50% / auto min(54vw, 88vh) no-repeat;
+}
+.album-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grain);
+  opacity: 0.19;
+}
+.login-album form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.login-album .admin-brand {
+  align-self: start;
+  font-size: 22px;
+  letter-spacing: 0.035em;
+  color: white;
+  font-weight: 720;
+}
+.login-album h1 {
+  color: inherit;
+  font-size: clamp(34px, 3.15vw, 52px);
+  letter-spacing: 0.015em;
+  line-height: 1.25;
+  margin: clamp(30px, 6vh, 64px) 0 28px;
+}
+.login-album label {
+  font-size: 14px;
+  font-weight: 550;
+  color: #e9e6f9;
+}
+.login-album .password-field {
+  position: relative;
+  margin-top: 10px;
+}
+.login-album .password-field input {
+  width: 100%;
+  min-height: 52px;
+  background: #ffffff0d;
+  border-color: #ffffff4d;
+  color: white;
+  padding-inline: 16px 48px;
+  font-size: 16px;
+  caret-color: #ffca9c;
+}
+.login-album .password-field input::placeholder {
+  color: #b6b4d0;
+}
+.login-album .password-field button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 48px;
+  color: #dddcfa;
+}
+.login-album form [role="alert"] {
+  color: #ffafa1;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+.login-album .btn.primary {
+  height: 50px;
+  margin: 22px 0 24px;
+  gap: 10px;
+  background: linear-gradient(115deg, #ffdaa8, #ffa785);
+  color: #2b1930;
+  font-size: 16px;
+  font-weight: 680;
+  letter-spacing: 0.025em;
+  box-shadow: 0 8px 20px #120c2726;
+}
+.login-album .btn.primary:enabled:hover {
+  background: linear-gradient(115deg, #ffe3bc, #ffbc9b);
+  color: #20132e;
+}
+.login-album form > a:last-child {
+  align-self: center;
+  color: #d5d5ef;
+  font-size: 14px;
+}
+.admin-login .login-album :focus-visible {
+  outline: 2px solid #ffbf8e;
+  outline-offset: 3px;
+}
+@media (max-width: 960px) {
+  .login-album {
+    margin: 0;
+  }
+}
+@media (max-width: 720px) {
+  .admin-login {
+    --art-height: min(75vw, 36vh);
+    --art-height: min(75vw, 36svh);
+    padding: calc(26px + var(--art-height)) max(24px, 7vw)
+      max(28px, env(safe-area-inset-bottom));
+    justify-items: center;
+    align-items: start;
+  }
+  .album-art {
+    inset: 0 0 auto;
+    height: var(--art-height);
+    background:
+      linear-gradient(to bottom, transparent 70%, #14142f 100%),
+      url("./horizon.svg") calc(71.45% - 21.45vw) center / auto 100% no-repeat;
+  }
+  .login-album {
+    width: min(100%, 390px);
+  }
+  .login-album .admin-brand {
+    font-size: 19px;
+  }
+  .login-album h1 {
+    font-size: 30px;
+    margin: 22px 0;
+  }
+}
+@media (max-height: 520px) and (max-width: 720px) {
+  .admin-login {
+    --art-height: 0px;
+  }
+}
+@media (forced-colors: active) {
+  .album-art {
+    display: none;
+  }
+  .admin-login {
+    --art-height: 0px;
+  }
+}
+
+/* Live controls appear only while there is something to play. */
+.hhc-admin .admin-player,
+.admin-track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+.hhc-admin .admin-player {
+  padding: 8px 16px;
+  margin-bottom: 16px;
+  gap: 4px;
+}
+.admin-player > svg,
+.admin-track > span:first-child {
+  color: var(--accent);
+}
+.hhc-admin .admin-player button {
+  background: none;
+  border: 0;
+  min-width: 38px;
+}
+.hhc-admin .admin-player button:first-of-type {
+  margin-right: auto;
+  min-width: 0;
+}
+.admin-player strong,
+.admin-player button > span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.admin-queue,
+.admin-artists,
+.admin-search {
+  padding: var(--space);
+}
+.admin-track {
+  padding: 12px 0;
+}
+.admin-track + .admin-track {
+  border-top: 1px solid var(--line);
+}
+.admin-track > div {
+  flex: 1;
+  min-width: 0;
+}
+.admin-track strong {
+  display: block;
+  font-size: 15px;
+  color: var(--text);
+}
+.admin-track small {
+  display: block;
+}
+.admin-track .track-cover {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  overflow: hidden;
+  background: var(--highlight);
+  color: var(--accent);
+  border-radius: var(--control-radius);
+}
+.track-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.admin-artists {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr));
+  gap: 24px 18px;
+}
+.hhc-admin .admin-page .admin-artists .artist-card {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  background: transparent;
+}
+.admin-artists .artist-card-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--curve);
+  overflow: hidden;
+}
+.admin-artists .artist-card-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.admin-artists .artist-card-caption {
+  position: static;
+  background: none;
+  display: block;
+  padding: 10px 0 0;
+}
+.hhc-admin .admin-artists .artist-card-caption strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+.admin-artists .artist-card-caption small {
+  display: block;
+  color: var(--text-2);
+}
+.hhc-admin .admin-page .artist-manage .song-poster-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.hhc-admin .admin-page .artist-manage .song-poster-card > button,
+.hhc-admin .admin-page .admin-search .video-card {
+  padding: 0;
+  background: none;
+  display: block;
+  border: 0;
+  width: 100%;
+  text-align: left;
+}
+.hhc-admin .artist-manage .poster-song-info,
+.hhc-admin .artist-manage .poster-song-actions {
+  padding-inline: 0;
+}
+.hhc-admin .artist-manage .poster-song-info :is(strong, small),
+.hhc-admin .artist-manage .poster-song-actions small,
+.hhc-admin .admin-search .video-card small {
+  color: var(--text-2);
+}
+.hhc-admin .admin-search .song-search-fields {
+  background: transparent;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.hhc-admin .admin-search .song-search-fields input {
+  width: 100%;
+}
+.hhc-admin .admin-search .video-waterfall:empty {
+  display: none;
+}
+.hhc-admin .admin-search .mobile-request-status {
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+.hhc-admin .admin-search .video-card img,
+.hhc-admin .artist-manage .song-poster-image {
+  border-radius: var(--curve);
+}
+@media (hover: hover) and (pointer: fine) {
+  .hhc-admin .admin-page button:enabled:not(.primary):hover,
+  .hhc-admin .admin-player button:hover {
+    color: var(--accent);
+    background-color: var(--highlight);
+  }
+}
+@media (min-width: 1151px) {
+  .hhc-admin .sunny-tools > .open-monitor {
+    width: auto;
+    padding-inline: 9px;
+    gap: 5px;
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 1150px) {
+  .hhc-admin .monitor-label,
+  .admin-play span {
+    display: none;
+  }
+  .admin-play {
+    padding: 0;
+    width: 36px;
+  }
+  .hhc-admin .sunny-studio-top nav {
+    gap: clamp(10px, 1.5vw, 17px);
+  }
+}
+@media (max-width: 960px) {
+  .admin-play {
+    width: 44px;
+    height: 44px;
+  }
+  .admin-brand img {
+    width: 29px;
+    height: 29px;
+  }
+  .admin-brand {
+    gap: 7px;
+  }
+  html[data-material] body > .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .hhc-admin
+    .admin-page
+    :is(
+      button:not(.sunny-metric),
+      input:not([type="checkbox"], [type="radio"], [type="range"]),
+      select
+    ) {
+    min-height: 44px;
+  }
+}
+@media (max-width: 720px) {
+  .hhc-admin .admin-player {
+    padding: 5px;
+    gap: 0;
+  }
+  .admin-player > svg,
+  .admin-player button span {
+    display: none;
+  }
+  .hhc-admin .admin-player button {
+    padding: 6px;
+    min-height: 44px;
+    flex: none;
+  }
+  .hhc-admin .admin-player button:first-of-type {
+    flex: 1;
+  }
+  .admin-track {
+    gap: 6px;
+  }
+  .admin-track .track-no {
+    display: none;
+  }
+  .hhc-admin .admin-page .admin-track button {
+    width: 38px;
+    padding: 6px;
+  }
+  .admin-artists {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 112px), 1fr));
+    gap: 18px 12px;
+  }
+  .hhc-admin .admin-page[data-page="artists"] .sunny-actions {
+    flex-basis: 100%;
+  }
+  .hhc-admin .admin-search .song-search-fields {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+@media (max-height: 520px) and (max-width: 720px) {
+  .album-art {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-login button {
+    transform: none !important;
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .hhc-admin .panel {
+    border: 1px solid CanvasText;
+  }
+}
+
+.hhc-admin .admin-artists .artist-photo-placeholder {
+  display: grid;
+  place-items: center;
+  font-weight: 660;
+  font-size: clamp(30px, 4vw, 48px);
+  color: var(--accent);
+  background: var(--highlight);
+}
+.hhc-admin
+  .admin-artists
+  .artist-card:nth-child(3n + 2)
+  .artist-photo-placeholder {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 12%, transparent);
+}
+.hhc-admin .admin-artists .artist-card:nth-child(3n) .artist-photo-placeholder {
+  color: var(--accent-3);
+  background: color-mix(in srgb, var(--accent-3) 12%, transparent);
+}
+.hhc-admin .admin-artists .artist-card-caption strong {
+  font-size: 15px;
+}
+.hhc-admin .admin-artists .artist-card-caption small {
+  margin-top: 1px;
+}
+.hhc-admin .artist-hero-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hhc-admin .artist-manage .artist-detail-hero {
+  background: var(--surface);
+  color: var(--text);
+}
+.hhc-admin .artist-manage .artist-hero-shade {
+  background: linear-gradient(
+    100deg,
+    var(--surface) 5%,
+    color-mix(in srgb, var(--surface) 90%, transparent) 44%,
+    transparent
+  );
+}
+.hhc-admin .artist-hero-copy :is(p, a, .artist-hero-meta) {
+  color: var(--text-2);
+}
+.hhc-admin .artist-hero-copy .wall-eyebrow {
+  display: none;
+}
+.hhc-admin .artist-card:hover .artist-card-caption strong {
+  color: var(--accent);
+}
+.hhc-admin .admin-status i {
+  cursor: default;
+}
+.hhc-admin
+  .admin-page
+  .list-pagination:has(button:first-child:disabled):has(
+    button:last-child:disabled
+  ) {
+  display: none;
+}
+.hhc-admin .catalogue-stats {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.hhc-admin .admin-page .settings-card label + label {
+  margin-top: 14px;
+}
+.hhc-admin .admin-page .settings-card label:has(+ button.primary) {
+  margin-bottom: 14px;
+}
+.hhc-admin .admin-page .settings-card .checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  .hhc-admin .artist-manage .artist-hero-shade {
+    background: linear-gradient(
+      0deg,
+      var(--surface),
+      color-mix(in srgb, var(--surface) 85%, transparent) 65%,
+      transparent
+    );
+  }
+  .hhc-admin .sunny-sections {
+    gap: 2px;
+  }
+  .hhc-admin .sunny-sections button {
+    padding: 0 7px;
+    gap: 5px;
+  }
+  .hhc-admin .sunny-sections button svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-width: 359px) {
+  .hhc-admin .sunny-brand,
+  .hhc-admin .sunny-brand .admin-brand {
+    flex: 0 0 29px;
+    width: 29px;
+    overflow: hidden;
+  }
+  .hhc-admin .sunny-sections button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .hhc-admin .sunny-sections button svg {
+    display: none;
+  }
+}
+@media (forced-colors: none) {
+  .hhc-admin
+    .sunny-main
+    :is(button.primary, .sleeve, input[type="checkbox"])[data-under-glass] {
+    opacity: 0.19;
+  }
+}
+
+/* Keep the transparent mobile lens readable without covering its backdrop. */
+@media (forced-colors: none) and (max-width: 960px) {
+  .hhc-admin .sunny-main [data-under-dock] {
+    -webkit-text-fill-color: color-mix(in srgb, currentColor 14%, transparent);
+  }
+  .hhc-admin
+    .sunny-main
+    :is(svg, button.primary, input[type="checkbox"])[data-under-dock] {
+    opacity: 0.16;
+  }
+}
+
+@media (forced-colors: none) {
+  .hhc-admin .tv-sleeve[data-under-glass],
+  .hhc-admin:not(:has(.sunny-dock-face [data-sunny-ink]))
+    .tv-sleeve[data-under-dock] {
+    opacity: 0.19;
+  }
+}

@@ -1,0 +1,97 @@
+/* SunnyUI 2.2 · six user-selected SunnyTV material faces. Generated 2.0 CSS is unchanged.
+ * Static SVGs retain the same seeded geometry as the size-aware TypeScript enhancement.
+ * Drawing parameters: SunnyTV 1.2.5 NativeAppearance.kt / Theme.kt, material implementation
+ * unchanged since the 1.2.4 comparison. No glass selectors or global optical overrides.
+ */
+html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]){
+  --bg:#eff1f5;--surface:#fff;--surface-2:#f7f8fb;
+  --text:#18212e;--text-2:#465468;--muted:#6c7a8d;
+  --line:#e1e6ee;--line-strong:#ccd4e0;
+
+  --sunny-material-shadow:2px 3px 4.4px color-mix(in srgb,color-mix(in srgb,var(--accent) 38%,#000) 24%,transparent);
+  --mat-page:var(--bg);--mat-fill:var(--sunny-material-fallback);
+  --mat-sidebar:var(--sunny-material-fallback);--mat-chrome:var(--sunny-material-fallback);
+  --mat-sidebar-shadow:none;--mat-edge:transparent;--mat-radius:18px;--mat-blur:none;
+  --mat-shadow:var(--sunny-material-shadow);
+  --mat-control:var(--sunny-material-fallback);--mat-control-edge:transparent;
+  --mat-control-shadow:var(--sunny-material-shadow);--mat-input-shadow:var(--sunny-material-shadow);
+  --mat-active-bg:color-mix(in srgb,var(--surface) 90%,var(--accent));--mat-active-shadow:none;
+}
+html[data-theme="dark"][data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]){
+  --bg:#12171f;--surface:#1a212b;--surface-2:#202834;
+  --text:#e9eef6;--text-2:#bcc7d6;--muted:#93a1b4;
+  --line:#2b3542;--line-strong:#3a4757;
+}
+
+html[data-material][data-material="clear"]{--sunny-material-fallback:var(--surface);}
+html[data-material][data-material="marble"]{
+  --bg:#e7eaee;--surface:#f9fafb;
+  --sunny-material-fallback:url("./textures/marble-light.svg") center / 100% 100% no-repeat;
+}
+html[data-theme="dark"][data-material][data-material="marble"]{
+  --bg:#15181d;--surface:#1e222a;
+  --sunny-material-fallback:url("./textures/marble-dark.svg") center / 100% 100% no-repeat;
+}
+html[data-material][data-material="metal"]{
+  --bg:#dfe4ea;--surface:#e9edf2;
+  --sunny-material-fallback:url("./textures/metal-light.svg") center / 100% 100% no-repeat;
+}
+html[data-theme="dark"][data-material][data-material="metal"]{
+  --bg:#15181d;--surface:#1d2128;
+  --sunny-material-fallback:url("./textures/metal-dark.svg") center / 100% 100% no-repeat;
+}
+html[data-material][data-material="linen"]{
+  --bg:#dcd9cf;--surface:#eeeae0;
+  --sunny-material-fallback:url("./textures/linen-light.svg") center / 100% 100% no-repeat;
+}
+html[data-theme="dark"][data-material][data-material="linen"]{
+  --bg:#1c1b17;--surface:#272521;
+  --sunny-material-fallback:url("./textures/linen-dark.svg") center / 100% 100% no-repeat;
+}
+html[data-material][data-material="duotone"]{
+  --sunny-material-fallback:linear-gradient(123deg,color-mix(in srgb,var(--surface) 80.2%,var(--accent)),color-mix(in srgb,var(--surface) 95.05%,var(--accent)));
+}
+html[data-material][data-material="duotone"]:is([data-color="catppuccin"],[data-color="nord"],[data-color="iris"],[data-color="deepsea"],[data-color="coast"],[data-color="lava"],[data-color="macaron"],[data-color="cedar"],[data-color="peach"],[data-color="lavender"],[data-color="mist"],[data-color="forest"],[data-color="honey"],[data-color="oasis"],[data-color="ruby"],[data-color="nightviolet"]){
+  --sunny-material-fallback:linear-gradient(123deg,color-mix(in srgb,var(--surface) 80.2%,var(--accent)),color-mix(in srgb,var(--surface) 90%,var(--accent-2)),color-mix(in srgb,var(--surface) 85%,var(--accent-3)));
+}
+html[data-theme="dark"][data-material][data-material="duotone"]{
+  --sunny-material-fallback:linear-gradient(123deg,color-mix(in srgb,var(--surface) 68%,var(--accent)),color-mix(in srgb,var(--surface) 85%,var(--accent-2)),color-mix(in srgb,var(--surface) 76%,var(--accent-3)));
+}
+html[data-material][data-material="mesh"]{
+  --sunny-material-fallback:radial-gradient(circle farthest-side at 0 0,color-mix(in srgb,var(--accent) 15%,transparent),transparent 95%),radial-gradient(circle farthest-side at 100% 100%,color-mix(in srgb,var(--accent-2) 10.5%,transparent),transparent 90%),radial-gradient(circle farthest-side at 100% 0,color-mix(in srgb,var(--accent-3) 7%,transparent),transparent 85%),var(--surface);
+}
+html[data-theme="dark"][data-material][data-material="mesh"]{
+  --sunny-material-fallback:radial-gradient(circle farthest-side at 0 0,color-mix(in srgb,var(--accent) 25%,transparent),transparent 95%),radial-gradient(circle farthest-side at 100% 100%,color-mix(in srgb,var(--accent-2) 22%,transparent),transparent 90%),radial-gradient(circle farthest-side at 100% 0,color-mix(in srgb,var(--accent-3) 18%,transparent),transparent 85%),var(--surface);
+}
+
+/* Backgrounds remain behind ordinary content. No extra DOM layers, filters or image readbacks. */
+html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]) [data-sunny-material]:not([data-sunny-material-preview]):not(:is(.sunny-glass,[data-sunny-glass],.on-hero,.sunny-glass *,[data-sunny-glass] *,.on-hero *)){
+  background:var(--sunny-material-face,none) center / 100% 100% no-repeat,var(--mat-fill);
+  background-color:var(--surface);
+  border-color:transparent;
+}
+html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]) :is(.panel,.appearance-pop,.popover,.task-dialog,dialog.detail):not(:is(.sunny-glass,[data-sunny-glass],.on-hero,.sunny-glass *,[data-sunny-glass] *,.on-hero *)){
+  border-color:transparent;box-shadow:var(--sunny-material-shadow);
+  background:var(--sunny-material-face,none) center / 100% 100% no-repeat,var(--mat-fill);
+  background-color:var(--surface);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  corner-shape:round;
+}
+html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]) :is(.sidebar,.topbar):not(:is(.sunny-glass,[data-sunny-glass],.on-hero,.sunny-glass *,[data-sunny-glass] *,.on-hero *)){border-color:transparent;}
+html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]) .input:focus{
+  border-color:var(--accent);outline:2px solid var(--accent);outline-offset:2px;
+}
+.ms[data-sunny-material-preview]{background:var(--sunny-material-face,none) center / 100% 100% no-repeat var(--surface);}
+
+/* System contrast wins over decorative textures, including backgrounds set by the enhancer. */
+@media (forced-colors:active){
+  html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]){
+    --sunny-material-fallback:Canvas;--sunny-material-shadow:none;
+    --mat-fill:Canvas;--mat-control:Canvas;--mat-edge:CanvasText;--mat-control-edge:CanvasText;
+    --text:CanvasText;--text-2:CanvasText;
+  }
+  html[data-material]:is([data-material="marble"],[data-material="metal"],[data-material="linen"],[data-material="duotone"],[data-material="clear"],[data-material="mesh"]) :is([data-sunny-material],.panel,.appearance-pop,.popover,.task-dialog,dialog.detail,.sidebar,.topbar):not(:is(.sunny-glass,[data-sunny-glass],.on-hero,.sunny-glass *,[data-sunny-glass] *,.on-hero *)){
+    background:Canvas;border-color:CanvasText;box-shadow:none;
+  }
+  .ms[data-sunny-material-preview]{background:Canvas;}
+}

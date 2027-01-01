@@ -6,6 +6,7 @@
 
 ## 项目亮点
 
+- 新版 `/admin` 可按缺失资源和分辨率筛选歌曲，批量整理，随时打开顶栏「后台任务」查看进度。手机从底栏「更多」进入 PC 整理器和设置。后台外观独立保存。[新版后台操作](docs/USER-GUIDE.md#新版管理后台)
 - NAS 集中管理曲库，自动识别歌曲资料，匹配歌曲／专辑图片、歌手照片和同步歌词。需要核对的内容留在任务列表中，也能批量整理或手动修改。
 - 网页和 Android 都能接入歌房。同一个 APK 适配 TV、手机与平板。浏览器打开 `/play` 即可播放，手机扫码可点歌和控制。
 - 自带人声分离，优先使用 PC 的 NVIDIA GPU 加快伴奏生成；支持具备相应驱动的 Intel NPU，NAS CPU 可接续处理。视频兼容转换还可使用 NVENC、Quick Sync 或 AMF，按硬件能力选择。
@@ -64,6 +65,8 @@ Android 电视、手机和平板从 GitHub Release 下载 `haohaochang-tv-v1.1.7
 完整的导入、合集资料、取消任务、歌词微调和排错操作见[使用手册](docs/USER-GUIDE.md)。
 
 ## 怎么更新？
+
+2027-01-01 的新版管理后台随 NAS 主镜像 `latest` 提供。已使用 v1.1.7 的家庭只需在原 Compose 目录运行 `docker compose pull ktv` 和 `docker compose up -d --no-deps ktv`，然后刷新 `/admin`。本次网页更新沿用 v1.1.7 的安装包，Android、PC 整理器和分离服务均无需更新。
 
 先查看 [更新记录](CHANGELOG.md)，确认目标版本需要更新的组件及迁移要求，再从 Release 下载对应安装包。
 

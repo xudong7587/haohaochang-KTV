@@ -65,7 +65,7 @@ export function SeparationSettings() {
     }
   }
   return (
-    <div className="separation-settings">
+    <div className="panel separation-settings">
       {error && <p role="alert">{error}</p>}
       {!data ? (
         <p role="status">正在检测分离服务…</p>
@@ -97,18 +97,19 @@ export function SeparationSettings() {
                 <div className="separation-provider-heading">
                   <span className="separation-order">{index + 1}</span>
                   <h2>{names[provider.kind]}</h2>
+                  <span
+                    className={
+                      "separation-state " +
+                      (provider.ready ? "ready" : "waiting")
+                    }
+                  >
+                    {provider.ready
+                      ? provider.busy
+                        ? `正在处理 · ${provider.pending} 项`
+                        : "已就绪"
+                      : "未就绪"}
+                  </span>
                 </div>
-                <span
-                  className={
-                    "separation-state " + (provider.ready ? "ready" : "waiting")
-                  }
-                >
-                  {provider.ready
-                    ? provider.busy
-                      ? `正在处理 · ${provider.pending} 项`
-                      : "已就绪"
-                    : "未就绪"}
-                </span>
                 <p>{descriptions[provider.kind]}</p>
                 <label className="checkbox">
                   <input
@@ -126,74 +127,70 @@ export function SeparationSettings() {
                     ? `${provider.source}${provider.device ? " · " + provider.device : ""}`
                     : provider.message}
                 </small>
-                {provider.kind === "pc" && (
-                  <div className="separation-discovery">
-                    <p role="status">{data.discovery?.message}</p>
-                    <label className="checkbox">
-                      <input
-                        type="checkbox"
-                        checked={data.config.autoDiscover}
-                        disabled={busy}
-                        onChange={(e) =>
-                          change({ autoDiscover: e.target.checked })
-                        }
-                      />
-                      自动发现 PC
-                    </label>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        setError("");
-                        try {
-                          await request("ai/discover", {});
-                          setMessage(
-                            "已开始查找 PC，连接成功后会自动更新状态。",
-                          );
-                        } catch (e) {
-                          setError(e.message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      重新查找 PC
-                    </button>
-                    <button
-                      disabled={busy}
-                      onClick={async () => {
-                        if (
-                          !window.confirm(
-                            "清除已记住的 PC 连接？随后需在 PC 本机重新确认配对。",
-                          )
-                        )
-                          return;
-                        setBusy(true);
-                        setError("");
-                        try {
-                          await request("ai/pc", {
-                            clearPcKey: true,
-                            pcEndpoint: "",
-                            autoDiscover: true,
-                          });
-                          setMessage(
-                            "请核对这里显示的配对码，并在 PC 整理器本机确认。",
-                          );
-                        } catch (e) {
-                          setError(e.message);
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                    >
-                      重新配对 PC
-                    </button>
-                  </div>
-                )}
               </section>
             ))}
           </div>
+          {data.providers.some((provider) => provider.kind === "pc") && (
+            <div className="separation-discovery">
+              <p role="status">{data.discovery?.message}</p>
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={data.config.autoDiscover}
+                  disabled={busy}
+                  onChange={(e) => change({ autoDiscover: e.target.checked })}
+                />
+                自动发现 PC
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await request("ai/discover", {});
+                    setMessage("已开始查找 PC，连接成功后会自动更新状态。");
+                  } catch (e) {
+                    setError(e.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                重新查找 PC
+              </button>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  if (
+                    !window.confirm(
+                      "清除已记住的 PC 连接？随后需在 PC 本机重新确认配对。",
+                    )
+                  )
+                    return;
+                  setBusy(true);
+                  setError("");
+                  try {
+                    await request("ai/pc", {
+                      clearPcKey: true,
+                      pcEndpoint: "",
+                      autoDiscover: true,
+                    });
+                    setMessage(
+                      "请核对这里显示的配对码，并在 PC 整理器本机确认。",
+                    );
+                  } catch (e) {
+                    setError(e.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                重新配对 PC
+              </button>
+            </div>
+          )}
           {message && <p role="status">{message}</p>}
           {!data.config.managed && !data.config.embedded && (
             <p>

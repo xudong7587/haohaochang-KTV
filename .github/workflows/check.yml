@@ -19,6 +19,8 @@ jobs:
         timeout-minutes: 3
       - run: node tests/room-browsing.browser.mjs
         timeout-minutes: 3
+      - run: node tests/admin-studio.browser.mjs
+        timeout-minutes: 3
       - run: node tests/library-ui.browser.mjs
         timeout-minutes: 3
       - run: node tests/online-player.browser.mjs

@@ -97,6 +97,7 @@ try {
     .filter({ hasText: /^标准/ })
     .click();
   assert.equal(await page.locator(".artist-library").count(), 0);
+  await page.getByRole("button", { name: "批量操作", exact: true }).click();
   await page.getByText("曲库维护", { exact: true }).click();
   await page
     .getByRole("button", { name: "老版本多视频合一", exact: true })
@@ -371,6 +372,7 @@ try {
   await page.getByRole("button", { name: "刷新列表", exact: true }).click();
   await page.getByRole("button", { name: /^待整理曲库/ }).click();
   await page.locator('[data-song-id="bulk-no-lyrics"]').waitFor();
+  await page.getByRole("button", { name: "批量操作", exact: true }).click();
   await page.getByRole("button", { name: "全部整理", exact: true }).click();
   if ((await page.locator(".batch-results").getAttribute("open")) === null)
     await page.locator(".batch-results summary").click();
@@ -412,6 +414,7 @@ try {
   await all.check();
   await page.getByText("已选 45 首（可跨页）", { exact: true }).waitFor();
   await page.getByRole("button", { name: "歌曲下一页", exact: true }).click();
+  assert.equal(await page.locator('article[data-song-id^="select-"]').count(), 20);
   assert.equal(
     await page
       .getByRole("checkbox", { name: "选择本页歌曲", exact: true })
@@ -438,6 +441,8 @@ try {
   assert.equal(new Set(chunks.flat().map((item) => item.id)).size, 45);
   await all.uncheck();
   await page.getByRole("button", { name: /^补充全部缺失歌词 · 45$/ }).click();
+  assert.ok(await page.evaluate(() => !window.calls.some((c) => c.url === "/admin/lyrics-batch" && c.body.all)));
+  await page.getByRole("button", { name: "开始补充", exact: true }).click();
   assert.deepEqual(
     await page.evaluate(
       () =>
@@ -523,6 +528,7 @@ try {
       await page.locator('[data-song-id="order-c"] header').textContent()
     ).includes("无视频"),
   );
+  await page.getByRole("button", { name: "资源筛选", exact: true }).click();
   await page.getByLabel("视频分辨率筛选").selectOption("720");
   assert.deepEqual(
     await page
@@ -618,6 +624,7 @@ try {
     await localRow.getByText("已补齐歌名", { exact: true }).count(),
     1,
   );
+  await localRow.getByLabel("更多歌曲操作").click();
   await localRow.getByRole("button", { name: "删除歌曲", exact: true }).click();
   await page.waitForFunction(() => window.inbox.length === 0);
   assert.ok(
@@ -641,6 +648,7 @@ try {
   });
   await page.getByRole("button", { name: "刷新列表", exact: true }).click();
   await page.getByRole("button", { name: /^待整理曲库/ }).click();
+  await page.getByRole("button", { name: "批量操作", exact: true }).click();
   const bulkButton = page.getByRole("button", {
     name: "统一歌手并自动整理",
     exact: true,

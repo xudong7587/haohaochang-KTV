@@ -15,6 +15,7 @@ ENV NODE_ENV=production PORT=3210 DATA_DIR=/data DOWNLOAD_DIR=/download MEDIA_RO
 WORKDIR /app
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+COPY src/admin/appearance/*LICENSE.txt src/admin/appearance/*NOTICE.txt ./dist/licenses/
 COPY package.json ./
 COPY server ./server
 COPY shared ./shared

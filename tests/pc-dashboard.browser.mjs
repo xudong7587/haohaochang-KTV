@@ -297,6 +297,7 @@ try {
   await page.getByRole("button", { name: "歌星管理", exact: true }).click();
   await page.getByRole("heading", { name: "歌星管理", exact: true }).waitFor();
   mode = "online";
+  await page.getByRole("button", { name: "更多", exact: true }).click();
   await page.getByRole("button", { name: "PC 整理器", exact: true }).click();
   await page.getByText("PC 已连接，任务自动处理", { exact: true }).waitFor();
   assert.equal(new URL(page.url()).pathname, "/admin");
